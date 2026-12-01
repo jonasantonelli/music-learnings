@@ -20,6 +20,7 @@ const messages = defineMessages({
     back: "All licks",
     inStyleOf: (a: string) => `In the style of ${a}`,
     common: "Common bebop vocabulary",
+    exercise: "Study exercise",
     original:
       "An original line written in this style for study — not a transcription.",
     howTitle: "How to practice",
@@ -36,6 +37,7 @@ const messages = defineMessages({
     back: "Todos os licks",
     inStyleOf: (a: string) => `No estilo de ${a}`,
     common: "Vocabulário bebop comum",
+    exercise: "Exercício de estudo",
     original:
       "Frase original escrita neste estilo para estudo — não é uma transcrição.",
     howTitle: "Como praticar",
@@ -52,6 +54,7 @@ const messages = defineMessages({
     back: "Todos los licks",
     inStyleOf: (a: string) => `Al estilo de ${a}`,
     common: "Vocabulario bebop común",
+    exercise: "Ejercicio de estudio",
     original:
       "Frase original escrita en este estilo para estudiar, no una transcripción.",
     howTitle: "Cómo practicar",
@@ -123,7 +126,7 @@ export default async function LickPage({ params }: PageProps<"/[lang]/licks/[slu
             <NoteText text={lick.title[lang]} />
           </h1>
           <p className="mt-2 text-lg text-muted-foreground">
-            {lick.artist ? t.inStyleOf(lick.artist) : t.common}
+            {lick.artist ? t.inStyleOf(lick.artist) : lick.exercise ? t.exercise : t.common}
           </p>
 
           <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-xs">
@@ -182,7 +185,7 @@ export default async function LickPage({ params }: PageProps<"/[lang]/licks/[slu
                     <NoteText text={l.title[lang]} />
                   </div>
                   <div className="mt-0.5 text-sm text-muted-foreground">
-                    {progressionLabel(l.progression, lang)} · {l.artist ? t.inStyleOf(l.artist) : t.common}
+                    {progressionLabel(l.progression, lang)} · {l.artist ? t.inStyleOf(l.artist) : l.exercise ? t.exercise : t.common}
                   </div>
                 </Link>
               ))}

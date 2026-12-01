@@ -61,6 +61,7 @@ export default async function LicksPage({ params }: PageProps<"/[lang]/licks">) 
             title: l.title[lang],
             description: l.description[lang],
             artist: l.artist,
+            exercise: l.exercise,
             keyName: l.key,
             progression: l.progression,
             style: l.style,

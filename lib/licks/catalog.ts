@@ -14,6 +14,8 @@ export type LickDefinition = {
   title: Record<Locale, string>;
   description: Record<Locale, string>;
   artist?: string;
+  /** A study exercise written for a lesson (guide tones, enclosures…) rather than a lick in a player's style. */
+  exercise?: boolean;
   key: string;
   progression: Progression;
   style: Style;
