@@ -65,7 +65,7 @@ function activeGroupKeys(tree: TreeNode[], pathname: string): string[] {
 type NavContext = {
   pathname: string;
   onNavigate: () => void;
-  /** Explicit open/closed choices; groups without one open only when they hold the current page. */
+  /** Open/closed choices the visitor made; groups without one start open. */
   groups: Record<string, boolean>;
   toggle: (key: string, open: boolean) => void;
 };
@@ -120,7 +120,7 @@ function renderNode(node: TreeNode, depth: number, ctx: NavContext): React.React
   }
 
   const holdsActive = containsPath(node, pathname);
-  const open = ctx.groups[key] ?? holdsActive;
+  const open = ctx.groups[key] ?? true;
   return (
     <li key={key}>
       <button
