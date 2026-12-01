@@ -13,6 +13,7 @@ import { DimOverDominants } from "@/components/mdx/dim-over-dominants";
 import { Drop2Diatonic } from "@/components/mdx/drop-2-diatonic";
 import { Drop2Explorer } from "@/components/mdx/drop-2-explorer";
 import { Drop2Progression } from "@/components/mdx/drop-2-progression";
+import { Drop3Explorer } from "@/components/mdx/drop-3-explorer";
 import { ScaleExplorer } from "@/components/mdx/scale-explorer";
 import { ShellVoicingExplorer } from "@/components/mdx/shell-voicing-explorer";
 import { SongChart } from "@/components/mdx/song-chart";
@@ -42,6 +43,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     Drop2Diatonic,
     Drop2Explorer,
     Drop2Progression,
+    Drop3Explorer,
     ScaleExplorer,
     ShellVoicingExplorer,
     SongChart,
