@@ -84,6 +84,10 @@ function walk(lang: Locale, slug: string[]): TreeNode[] {
 
     if (entry.isDirectory()) {
       const childSlug = [...slug, entry.name];
+      const children = walk(lang, childSlug);
+      // A section with no lessons yet (only a _meta.json) stays out of the
+      // navigation, the lessons index and search until its first lesson lands.
+      if (children.length === 0) continue;
       const meta = readMeta(lang, childSlug.join("/"));
       nodes.push({
         kind: "section",
@@ -91,7 +95,7 @@ function walk(lang: Locale, slug: string[]): TreeNode[] {
         title: meta.title ?? titleize(entry.name),
         order: meta.order ?? 999,
         slug: childSlug,
-        children: walk(lang, childSlug),
+        children,
       });
       continue;
     }
