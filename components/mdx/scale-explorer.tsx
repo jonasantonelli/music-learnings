@@ -10,6 +10,9 @@ import {
   get3NPSPositions,
   getCAGEDScalePositions,
   getFullNeckMarkers,
+  getPentatonicBoxes,
+  has3NPSPositions,
+  usesPentatonicBoxes,
   scaleName,
   type ScaleMarker,
 } from "@/lib/scales";
@@ -105,7 +108,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
   const [cagedIndex, setCagedIndex] = useState(0);
   const [storedShowNotes, setShowNotes] = useStoredState("scale-explorer:notes", true);
   const [storedShowFingers, setShowFingers] = useStoredState("scale-explorer:fingers", false);
-  const view = VIEW_MODES.includes(storedView) ? storedView : "full";
+  const storedViewValid = VIEW_MODES.includes(storedView) ? storedView : "full";
   const position =
     Number.isInteger(storedPosition) && storedPosition >= 1 ? storedPosition : 1;
   const showNotes = storedShowNotes !== false;
@@ -130,6 +133,12 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
       </div>
     );
   }
+
+  // 3NPS only exists for seven-tone scales; a stored 3NPS view falls back to
+  // the CAGED shapes (the pentatonic boxes) on pentatonic and blues pages.
+  const with3NPS = has3NPSPositions(definition);
+  const view: ViewMode =
+    storedViewValid === "position" && !with3NPS ? "caged" : storedViewValid;
 
   const passingTones = new Set(definition.passingTones ?? []);
   const colorTones = new Set(definition.colorTones ?? []);
@@ -158,8 +167,10 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
   let scaleMarkers: (ScaleMarker & { finger?: number })[];
   let caption: string;
   const fullName = `${speller.root} ${scaleName(definition.slug, locale)}`;
-  const shapes = getCAGEDScalePositions(definition, root);
-  const positions = get3NPSPositions(definition, root);
+  const shapes = usesPentatonicBoxes(definition)
+    ? getPentatonicBoxes(definition, root)
+    : getCAGEDScalePositions(definition, root);
+  const positions = with3NPS ? get3NPSPositions(definition, root) : [];
   // The neck runs far enough for every 3NPS position and CAGED shape (they
   // can pass fret 15 near the octave), and all three views share it.
   const neckFrets = Math.max(
@@ -199,12 +210,13 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
     const isColor = colorTones.has(m.intervalPc);
     // Thirds and sevenths are the guide tones that define the chord quality.
     const isGuide = [3, 4, 10, 11].includes(m.intervalPc);
+    // A tone can be both (the blues ♭5): its color highlight wins.
     const role = isRoot
       ? "root"
-      : isPassing
-        ? "passing"
-        : isColor
-          ? "color"
+      : isColor
+        ? "color"
+        : isPassing
+          ? "passing"
           : isGuide
           ? "guide"
           : "tone";
@@ -234,9 +246,9 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
         <SegmentedControl
           label={t.view}
           options={[
-            { label: t.fullNeck, value: "full" },
-            { label: "3NPS", value: "position" },
-            { label: "CAGED", value: "caged" },
+            { label: t.fullNeck, value: "full" as const },
+            ...(with3NPS ? [{ label: "3NPS", value: "position" as const }] : []),
+            { label: "CAGED", value: "caged" as const },
           ]}
           value={view}
           onChange={setView}
@@ -246,7 +258,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
         {view === "caged" && (
           <SegmentedControl
             label={t.shape}
-            options={getCAGEDScalePositions(definition, root).map((s, i) => ({
+            options={shapes.map((s, i) => ({
               label: s.name,
               value: i,
             }))}
@@ -259,7 +271,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
         {view === "position" && (
           <SegmentedControl
             label={t.position}
-            options={get3NPSPositions(definition, root).map((p) => ({
+            options={positions.map((p) => ({
               label: String(p.index),
               value: p.index,
             }))}
@@ -295,7 +307,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
         neckFrets={neckFrets}
       />
       <DegreeLegend
-        showPassing={passingTones.size > 0}
+        showPassing={[...passingTones].some((pc) => !colorTones.has(pc))}
         colorLabel={
           colorTones.size > 0
             ? t.legendColorWith(
