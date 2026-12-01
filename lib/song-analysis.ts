@@ -115,11 +115,25 @@ export function detectIIVIPatterns(
   return patterns;
 }
 
+export type ChordFunctionOptions = {
+  /**
+   * Blues harmony: a dominant 7th on the I is the tonic and on the IV the
+   * subdominant — the 7th is the blues' color, not a pull to resolve.
+   */
+  blues?: boolean;
+};
+
 export function getChordFunction(
   chord: ParsedChord,
   keyRoot: number,
+  options: ChordFunctionOptions = {},
 ): ChordFunction {
   const interval = ((chord.root - keyRoot) + 12) % 12;
+
+  if (options.blues && chord.category === "dom") {
+    if (interval === 0) return "tonic";
+    if (interval === 5) return "subdominant";
+  }
 
   if ([0, 4, 9].includes(interval) && chord.category !== "dom") return "tonic";
   if ([7, 11].includes(interval) || chord.category === "dom") return "dominant";

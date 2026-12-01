@@ -1,0 +1,97 @@
+---
+title: Blues de 12 Compases
+description: La forma más tocada del jazz en tres versiones — el blues básico, el jazz blues y el blues menor — con la función de cada acorde.
+tags: ["armonía", "blues", "forma", "progresiones", "principiante"]
+order: 3
+level: 1
+---
+
+El **blues de 12 compases** es la forma que todo músico de jazz necesita saber
+de memoria: es lo que se toca en una jam cuando nadie acordó nada. Son 12
+compases divididos en tres frases de cuatro, y la armonía gira en torno a tres
+acordes — **I7**, **IV7** y **V7**.
+
+### Por qué el I7 es tónica
+
+En el [campo armónico mayor](/lessons/harmony/harmonic-field), un acorde con
+7.ª menor es siempre el dominante. En el blues no: el I7 y el IV7 son el sonido
+de casa, y la ♭7 es el color de la música, no una tensión que pide resolver.
+Por eso, en los cifrados de abajo, el **I7** aparece como **tónica** y el
+**IV7** como **subdominante**.
+
+### 1. Blues básico (en F)
+
+La versión más sencilla, con el *quick change*: el IV7 ya en el compás 2.
+
+<SongChart
+  blues
+  songKey="F major"
+  sections={[
+    { label: "1–4", bars: [{ chord: "F7" }, { chord: "Bb7" }, { chord: "F7" }, { chord: "F7" }] },
+    { label: "5–8", bars: [{ chord: "Bb7" }, { chord: "Bb7" }, { chord: "F7" }, { chord: "F7" }] },
+    { label: "9–12", bars: [{ chord: "C7" }, { chord: "Bb7" }, { chord: "F7" }, { chord: "C7" }] },
+  ]}
+/>
+
+- **Compases 1–4** — el I7, con una visita al IV7 en el compás 2
+- **Compases 5–8** — el IV7 y la vuelta al I7
+- **Compases 9–12** — V7 → IV7 → I7, y el V7 del compás 12 lleva de vuelta al
+  principio (el *turnaround*)
+
+### 2. Jazz blues (en F)
+
+El mismo esqueleto, con los acordes de paso que añadió el bebop: un ii-V para
+llegar al IV7, un disminuido de paso y un ii-V en lugar del V7–IV7.
+
+<SongChart
+  blues
+  songKey="F major"
+  sections={[
+    { label: "1–4", bars: [{ chord: "F7" }, { chord: "Bb7" }, { chord: "F7" }, { chords: ["Cm7", "F7"] }] },
+    { label: "5–8", bars: [{ chord: "Bb7" }, { chord: "Bdim7" }, { chord: "F7" }, { chord: "D7" }] },
+    { label: "9–12", bars: [{ chord: "Gm7" }, { chord: "C7" }, { chords: ["F7", "D7"] }, { chords: ["Gm7", "C7"] }] },
+  ]}
+/>
+
+- **Compás 4** — Cm7–F7 es el ii-V que lleva a B♭7 (el IV)
+- **Compás 6** — B°7 es un disminuido de paso entre B♭7 y F7
+- **Compases 8–10** — D7 → Gm7 → C7: el D7 prepara el Gm7, y Gm7–C7 es el ii-V
+  que vuelve a F7
+- **Compases 11–12** — el *turnaround* I–VI–ii–V (F7–D7–Gm7–C7)
+
+### 3. Blues menor (en C)
+
+La tónica y el IV son acordes menores, y el compás 9 cambia el V7 por el ♭VI7,
+que baja medio tono hasta el V7. Es la forma de [Equinox](/songs/equinox) y de
+[Mr. PC](/songs/mr-pc).
+
+<SongChart
+  blues
+  songKey="C minor"
+  sections={[
+    { label: "1–4", bars: [{ chord: "Cm7" }, { chord: "Fm7" }, { chord: "Cm7" }, { chord: "Cm7" }] },
+    { label: "5–8", bars: [{ chord: "Fm7" }, { chord: "Fm7" }, { chord: "Cm7" }, { chord: "Cm7" }] },
+    { label: "9–12", bars: [{ chord: "Ab7" }, { chord: "G7" }, { chord: "Cm7" }, { chord: "G7" }] },
+  ]}
+/>
+
+### Qué improvisar
+
+- **La escala blues de la tonalidad** — la [escala blues](/lessons/scales/pentatonic/blues-scale)
+  de F sirve para todo el blues en F; es el sonido más directo
+- **Pentatónica menor** — la [pentatónica menor](/lessons/scales/pentatonic/minor-pentatonic)
+  de la tonalidad, sin la ♭5, es el punto de partida
+- **Arpegios de cada acorde** — en el jazz blues, apunta a la 3.ª de cada acorde
+  cuando llega (A en F7, D en B♭7); es lo que hace audible la armonía en el solo
+- **Licks** — escucha [Blues I7–IV7](/licks/green-blues-i-iv) y
+  [ii–V con sabor blues en Fa](/licks/wes-blues-ii-v)
+
+### Consejos de estudio
+
+- **Memoriza la forma** — toca el blues básico con
+  [shell voicings](/lessons/harmony/shell-voicings) hasta poder contar los 12
+  compases sin mirar
+- **Todas las tonalidades** — F y B♭ son las tonalidades más comunes del jazz
+  blues; luego pasa a las demás con la rueda de la Práctica Diaria
+- **Escucha la ♭3 contra el I7** — la ♭3 de la tonalidad tocada sobre el I7 es
+  la *blue note* más característica; el choque es el sonido
