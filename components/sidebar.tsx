@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
+
+import { useStoredState } from "@/lib/use-stored-state";
 
 import { cn } from "@/lib/utils";
 import type { TreeNode } from "@/lib/content";
@@ -37,12 +40,38 @@ const messages = defineMessages({
   },
 });
 
-function renderNode(
-  node: TreeNode,
-  depth: number,
-  pathname: string,
-  onNavigate: () => void,
-): React.ReactNode {
+type Section = Extract<TreeNode, { kind: "section" }>;
+
+function containsPath(node: Section, pathname: string): boolean {
+  return node.children.some((c) =>
+    c.kind === "lesson" ? c.lesson.href === pathname : containsPath(c, pathname),
+  );
+}
+
+/** Slugs of the subgroups (below the top level) that lead to `pathname`. */
+function activeGroupKeys(tree: TreeNode[], pathname: string): string[] {
+  const keys: string[] = [];
+  const visit = (nodes: TreeNode[], depth: number) => {
+    for (const n of nodes) {
+      if (n.kind !== "section" || !containsPath(n, pathname)) continue;
+      if (depth > 0) keys.push(n.slug.join("/"));
+      visit(n.children, depth + 1);
+    }
+  };
+  visit(tree, 0);
+  return keys;
+}
+
+type NavContext = {
+  pathname: string;
+  onNavigate: () => void;
+  /** Open/closed choices the visitor made; groups without one start open. */
+  groups: Record<string, boolean>;
+  toggle: (key: string, open: boolean) => void;
+};
+
+function renderNode(node: TreeNode, depth: number, ctx: NavContext): React.ReactNode {
+  const { pathname, onNavigate } = ctx;
   if (node.kind === "lesson") {
     const active = pathname === node.lesson.href;
     return (
@@ -58,7 +87,7 @@ function renderNode(
               : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
           )}
         >
-          {node.lesson.frontmatter.title}
+          {node.lesson.frontmatter.navTitle ?? node.lesson.frontmatter.title}
           {active && (
             <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-dot" />
           )}
@@ -67,10 +96,15 @@ function renderNode(
     );
   }
 
-  const tone = sectionTone(node.slug.join("/"));
-  return (
-    <li key={node.slug.join("/")}>
-      {depth === 0 ? (
+  const key = node.slug.join("/");
+  const children = (
+    <ul className="pl-2">{node.children.map((c) => renderNode(c, depth + 1, ctx))}</ul>
+  );
+
+  if (depth === 0) {
+    const tone = sectionTone(key);
+    return (
+      <li key={key}>
         <div
           className={cn(
             "mt-5 mb-1.5 flex items-center gap-2 px-3 font-mono text-[11px] uppercase tracking-[0.08em]",
@@ -80,14 +114,34 @@ function renderNode(
           <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", TONE_DOTS[tone])} />
           {node.title}
         </div>
-      ) : (
-        <div className="mt-2 mb-1 px-3 text-[13px] font-medium text-foreground">
-          {node.title}
-        </div>
-      )}
-      <ul className="pl-2">
-        {node.children.map((c) => renderNode(c, depth + 1, pathname, onNavigate))}
-      </ul>
+        {children}
+      </li>
+    );
+  }
+
+  const holdsActive = containsPath(node, pathname);
+  const open = ctx.groups[key] ?? true;
+  return (
+    <li key={key}>
+      <button
+        type="button"
+        onClick={() => ctx.toggle(key, !open)}
+        aria-expanded={open}
+        className="group mt-1 flex w-full items-center gap-1.5 rounded-control px-3 py-1.5 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/60"
+      >
+        <ChevronRight
+          aria-hidden
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:text-foreground",
+            open && "rotate-90",
+          )}
+        />
+        <span className="flex-1">{node.title}</span>
+        {!open && holdsActive && (
+          <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-dot" />
+        )}
+      </button>
+      {open && children}
     </li>
   );
 }
@@ -146,11 +200,28 @@ export function SidebarClient({ tree }: { tree: TreeNode[] }) {
     };
   }, []);
 
-  const close = () => setOpen(false);
+  // Subgroups are collapsible; choices persist across visits. Landing on a
+  // page inside a group the visitor had closed reopens that group.
+  const [groups, setGroups] = useStoredState<Record<string, boolean>>("sidebar:groups", {});
+  useEffect(() => {
+    const reopen = activeGroupKeys(tree, pathname).filter((k) => groups[k] === false);
+    if (reopen.length === 0) return;
+    const next = { ...groups };
+    for (const k of reopen) delete next[k];
+    setGroups(next);
+    // Only on navigation: closing the current page's group stays closed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, tree]);
 
-  const list = (
-    <ul>{tree.map((n) => renderNode(n, 0, pathname, close))}</ul>
-  );
+  const close = () => setOpen(false);
+  const ctx: NavContext = {
+    pathname,
+    onNavigate: close,
+    groups,
+    toggle: (key, value) => setGroups({ ...groups, [key]: value }),
+  };
+
+  const list = <ul>{tree.map((n) => renderNode(n, 0, ctx))}</ul>;
 
   return (
     <>
