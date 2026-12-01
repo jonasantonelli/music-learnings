@@ -11,6 +11,18 @@ const nextConfig: NextConfig = {
     output: "standalone",
     outputFileTracingRoot: process.cwd(),
   }),
+  // The melodic minor scale and its modes moved into their own
+  // jazz-scales/melodic-minor/ section; keep the old lesson URLs working.
+  async redirects() {
+    return [
+      {
+        source:
+          "/:lang/lessons/scales/jazz-scales/:slug(melodic-minor|dorian-b2|lydian-augmented|lydian-b7|mixolydian-b6|locrian-natural-2|altered)",
+        destination: "/:lang/lessons/scales/jazz-scales/melodic-minor/:slug",
+        permanent: true,
+      },
+    ];
+  },
   experimental: {
     // The root layout lives under app/[lang], so unmatched URLs need a
     // standalone 404 (app/global-not-found.tsx).
