@@ -206,6 +206,26 @@ export const SCALES: Record<string, ScaleDefinition> = {
     colorTones: [11],
     labels: { 8: "♯5" },
   },
+  diminished: {
+    slug: "diminished",
+    name: "Diminished (Half-Whole)",
+    altNames: ["Dominant Diminished"],
+    // Half step, whole step, repeating: R ♭9 ♯9 3 ♯11 5 13 ♭7 over a V7♭9.
+    intervals: [0, 1, 3, 4, 6, 7, 9, 10],
+    degrees: ["R", "♭9", "♯9", "3", "♯11", "5", "13", "♭7"],
+    colorTones: [1, 3, 6],
+    labels: { 3: "♯9" },
+  },
+  "whole-tone": {
+    slug: "whole-tone",
+    name: "Whole Tone",
+    altNames: [],
+    // Six whole steps: R 9 3 ♯11 ♭13 ♭7 over a 7♯5 / 7♭13.
+    intervals: [0, 2, 4, 6, 8, 10],
+    degrees: ["R", "9", "3", "♯11", "♯5", "♭7"],
+    colorTones: [6, 8],
+    labels: { 8: "♯5" },
+  },
   "major-pentatonic": {
     slug: "major-pentatonic",
     name: "Major Pentatonic",
@@ -264,6 +284,8 @@ const SCALE_NAMES = defineMessages<Record<string, string>>({
     "major-pentatonic": "Major Pentatonic",
     "minor-pentatonic": "Minor Pentatonic",
     blues: "Blues Scale",
+    diminished: "Diminished (Half-Whole)",
+    "whole-tone": "Whole Tone",
   },
   pt: {
     ionian: "Jônio",
@@ -289,6 +311,8 @@ const SCALE_NAMES = defineMessages<Record<string, string>>({
     "major-pentatonic": "Pentatônica Maior",
     "minor-pentatonic": "Pentatônica Menor",
     blues: "Escala Blues",
+    diminished: "Diminuta (Semitom-Tom)",
+    "whole-tone": "Tons Inteiros",
   },
   es: {
     ionian: "Jónico",
@@ -314,6 +338,8 @@ const SCALE_NAMES = defineMessages<Record<string, string>>({
     "major-pentatonic": "Pentatónica Mayor",
     "minor-pentatonic": "Pentatónica Menor",
     blues: "Escala Blues",
+    diminished: "Disminuida (Semitono-Tono)",
+    "whole-tone": "Tonos Enteros",
   },
 });
 
@@ -330,6 +356,7 @@ const SCALE_ALT_NAMES = defineMessages<Record<string, string[]>>({
     altered: ["Super Locrian"],
     "mixolydian-b9-b13": ["Phrygian Dominant"],
     "bebop-dorian": ["Bebop Minor"],
+    diminished: ["Dominant Diminished"],
   },
   pt: {
     ionian: ["Escala Maior"],
@@ -342,6 +369,7 @@ const SCALE_ALT_NAMES = defineMessages<Record<string, string[]>>({
     altered: ["Superlócria"],
     "mixolydian-b9-b13": ["Frígio Dominante"],
     "bebop-dorian": ["Bebop Menor"],
+    diminished: ["Diminuta Dominante"],
   },
   es: {
     ionian: ["Escala Mayor"],
@@ -354,6 +382,7 @@ const SCALE_ALT_NAMES = defineMessages<Record<string, string[]>>({
     altered: ["Superlocria"],
     "mixolydian-b9-b13": ["Frigio Dominante"],
     "bebop-dorian": ["Bebop Menor"],
+    diminished: ["Disminuida Dominante"],
   },
 });
 
@@ -589,10 +618,42 @@ export function getPentatonicBoxes(
   }));
 }
 
+/**
+ * Eight-tone symmetric scales (the diminished) in each CAGED hand position:
+ * the scale is walked note by note from the low E up, each string taking the
+ * next scale tones that sit within a five-fret window around the shape's
+ * center, so the shape never skips a scale tone.
+ */
+function walkedShapes(scale: ScaleDefinition, root: number): CAGEDScalePosition[] {
+  const pcSet = new Set(scale.intervals.map((i) => (root + i) % 12));
+  return cagedShapeCenters(root).map((def) => {
+    const low = Math.max(1, def.center - 2);
+    const high = low + 4;
+    const markers: ScaleMarker[] = [];
+    let last = -Infinity;
+    for (let si = 0; si < 6; si++) {
+      for (let fret = low; fret <= high; fret++) {
+        const midi = STRING_MIDI[si] + fret;
+        if (midi <= last || !pcSet.has(midi % 12)) continue;
+        // Past the middle of the window, a pitch the next string can also
+        // reach goes there instead, keeping the hand in place.
+        const playedHere = markers.some((m) => m.string === 6 - si);
+        const nextStringReaches = si < 5 && midi - STRING_MIDI[si + 1] >= low;
+        if (playedHere && nextStringReaches && fret > low + 2) break;
+        markers.push({ string: 6 - si, fret, intervalPc: intervalFromRoot(midi, root) });
+        last = midi;
+      }
+    }
+    const frets = markers.map((m) => m.fret);
+    return { name: def.name, markers, minFret: Math.min(...frets), maxFret: Math.max(...frets) };
+  });
+}
+
 export function getCAGEDScalePositions(
   scale: ScaleDefinition,
   root: number,
 ): CAGEDScalePosition[] {
+  if (scale.intervals.length >= 8 && !scale.passingTones?.length) return walkedShapes(scale, root);
   const pcSet = new Set(scale.intervals.map((i) => (root + i) % 12));
   const shapeDefs = cagedShapeCenters(root);
 
@@ -641,20 +702,21 @@ export function getCAGEDScalePositions(
       dedupedByString.set(c.string, arr);
     }
 
+    const perString = 3;
     const markers: ScaleMarker[] = [];
     for (const [, notes] of dedupedByString) {
-      if (notes.length > 3) {
+      if (notes.length > perString) {
         notes.sort((a, b) => a.fret - b.fret);
         let bestStart = 0;
         let bestSpan = Infinity;
-        for (let i = 0; i <= notes.length - 3; i++) {
-          const span = notes[i + 2].fret - notes[i].fret;
+        for (let i = 0; i <= notes.length - perString; i++) {
+          const span = notes[i + perString - 1].fret - notes[i].fret;
           if (span < bestSpan || (span === bestSpan && notes[i].fret >= baseLow)) {
             bestSpan = span;
             bestStart = i;
           }
         }
-        const trimmed = notes.slice(bestStart, bestStart + 3);
+        const trimmed = notes.slice(bestStart, bestStart + perString);
         for (const c of trimmed) {
           markers.push({
             string: c.string,
