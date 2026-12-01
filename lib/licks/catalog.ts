@@ -568,4 +568,29 @@ export const LICKS: LickDefinition[] = [
     chords: ["Cmaj7", "Cmaj7", "Cmaj7"],
     notes: "r/2 r/4 Db4/8 B3/8 | C4/4 Ab4/8 F#4/8 G4/4 Db5/8 B4/8 | C5/1",
   },
+
+  // Guide tones through Coltrane changes (lesson: Coltrane Changes). In
+  // major-third cycles the 7th→3rd rule doesn't apply; each chord takes the
+  // 3rd or 7th nearest the previous note.
+  {
+    slug: "guide-tones-giant-steps",
+    title: {
+      en: "Guide tones: Giant Steps (bars 1–8)",
+      pt: "Notas-guia: Giant Steps (compassos 1–8)",
+      es: "Notas guía: Giant Steps (compases 1–8)",
+    },
+    description: {
+      en: "A 3rd/7th line through the three key centers B, G and E♭, moving by half or whole step wherever it can.",
+      pt: "Uma linha de 3ªs e 7ªs pelos três centros tonais — Si, Sol e Mi♭ — andando por semitom ou tom sempre que dá.",
+      es: "Una línea de 3.ªs y 7.ªs por los tres centros tonales — Si, Sol y Mi♭ — moviéndose por semitono o tono siempre que puede.",
+    },
+    exercise: true,
+    key: "B",
+    progression: "major-ii-v-i",
+    style: "post-bop",
+    techniques: ["guide-tones"],
+    level: 3,
+    chords: ["Bmaj7 D7", "Gmaj7 Bb7", "Ebmaj7", "Am7 D7", "Gmaj7 Bb7", "Ebmaj7 F#7", "Bmaj7", "Fm7 Bb7"],
+    notes: "A#4/2 C5/2 | B4/2 Ab4/2 | G4/1 | G4/2 F#4/2 | F#4/2 Ab4/2 | G4/2 A#4/2 | A#4/1 | Ab4/2 Ab4/2",
+  },
 ];
