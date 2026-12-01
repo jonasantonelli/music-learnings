@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Music } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ModeBanner, ModeSelector } from "@/components/mode-selector";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { NavLinks } from "@/components/nav-links";
 import { SiteSearch } from "@/components/site-search";
@@ -17,6 +18,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
   const searchItems = getSearchIndex(lang);
 
   return (
+    <>
     <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur dark:bg-background/80">
       {/* md+: logo · centered nav · search + theme on one row, the outer
           columns sharing the leftover width so the nav sits in the true
@@ -46,10 +48,13 @@ export function SiteHeader({ lang }: { lang: Locale }) {
 
         <div className="flex items-center gap-2 justify-self-end">
           <SiteSearch items={searchItems} />
+          <ModeSelector />
           <LanguageSwitcher />
           <ThemeToggle />
         </div>
       </div>
     </header>
+    <ModeBanner />
+    </>
   );
 }
