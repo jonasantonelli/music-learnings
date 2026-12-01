@@ -16,6 +16,14 @@ _Avoid_: aula, artigo, post
 Grau de dificuldade de um conteúdo — 1 Iniciante, 2 Intermediário, 3 Avançado — usado para filtrar, nunca para organizar a navegação.
 _Avoid_: dificuldade, estágio
 
+**Modo**:
+O Nível que o usuário escolheu para si; decide quais conteúdos aparecem — os do mesmo Nível ou abaixo.
+_Avoid_: nível do usuário, perfil
+
+**Aviso de nível**:
+A faixa no topo de um conteúdo acima do Modo, aberto por link ou busca, oferecendo ler mesmo assim ou mudar de Modo.
+_Avoid_: bloqueio, paywall
+
 **Forma**:
 Um dos cinco desenhos CAGED (C, A, G, E, D) de uma escala ou arpejo no braço; nas pentatônicas, cada Forma é um "box" de 2 notas por corda.
 _Avoid_: box, shape
@@ -40,6 +48,8 @@ _Avoid_: acorde reduzido, voicing de 3 notas
 
 - Uma **Seção** contém uma ou mais **Lições** (e pode ter sub-seções, como Escalas → Modos Gregos)
 - Toda **Lição** tem exatamente um **Nível**; o **Nível** não altera a **Seção** onde ela mora
+- Um conteúdo aparece na navegação quando seu **Nível** é menor ou igual ao **Modo**; acima disso, só por link, com **Aviso de nível**
+- Sem escolha feita, o **Modo** é Avançado (tudo aparece)
 - Toda escala tem cinco **Formas**; só escalas de 7 notas têm **Posições**
 - Cada grau do **Campo harmônico** tem uma **Função** e pode ser tocado como **Shell voicing**
 
