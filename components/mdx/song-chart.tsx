@@ -47,6 +47,8 @@ export type SongSection = {
 type Props = {
   sections: SongSection[];
   songKey: string;
+  /** Blues harmony: I7 reads as tonic and IV7 as subdominant (see getChordFunction). */
+  blues?: boolean;
 };
 
 function normalizeBar(bar: SongBar): string[] {
@@ -90,7 +92,7 @@ const messages = defineMessages({
 
 type IIVILookup = Map<string, { label: string }>;
 
-export function SongChart({ sections, songKey }: Props) {
+export function SongChart({ sections, songKey, blues = false }: Props) {
   const t = useMessages(messages);
   const tf = useMessages(functionMessages);
   const keyRoot = parseKeyName(songKey);
@@ -170,7 +172,7 @@ export function SongChart({ sections, songKey }: Props) {
               className={cn(
                 "relative overflow-hidden rounded-lg border min-h-[3.5rem] sm:min-h-[4rem] transition-colors",
                 isMulti ? "flex" : "flex flex-col items-center justify-center",
-                !isMulti && FUNCTION_COLORS[getBarFunction(chords[0], keyRoot)],
+                !isMulti && FUNCTION_COLORS[getBarFunction(chords[0], keyRoot, blues)],
                 isMulti && "border-border",
                 hasAnyIIVI && "ring-2 ring-accent-9 ring-offset-1 ring-offset-background",
               )}
@@ -178,7 +180,7 @@ export function SongChart({ sections, songKey }: Props) {
               {isMulti ? (
                 chords.map((chord, ci) => {
                   const parsed = parseChordSymbol(chord);
-                  const fn = parsed ? getChordFunction(parsed, keyRoot) : "other";
+                  const fn = parsed ? getChordFunction(parsed, keyRoot, { blues }) : "other";
                   const iiviInfo = iiviLookup.get(`${sectionIndex}-${barIndex}-${ci}`);
 
                   return (
@@ -214,6 +216,7 @@ export function SongChart({ sections, songKey }: Props) {
                 <SingleChordCell
                   chord={chords[0]}
                   keyRoot={keyRoot}
+                  blues={blues}
                   iiviInfo={iiviLookup.get(`${sectionIndex}-${barIndex}-0`)}
                   onChordClick={openVoicings}
                 />
@@ -252,17 +255,19 @@ export function SongChart({ sections, songKey }: Props) {
 function SingleChordCell({
   chord,
   keyRoot,
+  blues,
   iiviInfo,
   onChordClick,
 }: {
   chord: string;
   keyRoot: number;
+  blues: boolean;
   iiviInfo?: { label: string };
   onChordClick: (chord: string) => void;
 }) {
   const t = useMessages(messages);
   const parsed = parseChordSymbol(chord);
-  const fn = parsed ? getChordFunction(parsed, keyRoot) : "other";
+  const fn = parsed ? getChordFunction(parsed, keyRoot, { blues }) : "other";
 
   return (
     <button
@@ -286,9 +291,9 @@ function SingleChordCell({
   );
 }
 
-function getBarFunction(chord: string, keyRoot: number): ChordFunction {
+function getBarFunction(chord: string, keyRoot: number, blues: boolean): ChordFunction {
   const parsed = parseChordSymbol(chord);
-  return parsed ? getChordFunction(parsed, keyRoot) : "other";
+  return parsed ? getChordFunction(parsed, keyRoot, { blues }) : "other";
 }
 
 function buildPopoverLabels(
