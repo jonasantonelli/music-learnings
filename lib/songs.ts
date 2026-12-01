@@ -3,6 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { z } from "zod";
 import { recordingSchema } from "./recordings";
+import { levelSchema } from "./schema";
 import { contentRoot, resolveContentFile } from "./content";
 import { defaultLocale, localizeHref, type Locale } from "./i18n";
 
@@ -30,6 +31,7 @@ export const songFrontmatterSchema = z.object({
   form: z.string().default("AABA"),
   tags: z.array(z.string()).default([]),
   order: z.number().int().default(999),
+  level: levelSchema,
   recordings: z.array(recordingSchema).default([]),
 });
 
