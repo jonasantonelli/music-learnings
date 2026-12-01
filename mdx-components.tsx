@@ -2,6 +2,7 @@ import type { MDXComponents } from "mdx/types";
 import { ArpeggioExplorer } from "@/components/mdx/arpeggio-explorer";
 import { Fretboard } from "@/components/mdx/fretboard";
 import { HarmonicFieldExplorer } from "@/components/mdx/harmonic-field-explorer";
+import { IntervalExplorer } from "@/components/mdx/interval-explorer";
 import { ChordDiagram } from "@/components/mdx/chord-diagram";
 import { DimChordPositions } from "@/components/mdx/dim-chord-positions";
 import { DimOverDominants } from "@/components/mdx/dim-over-dominants";
@@ -26,6 +27,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ArpeggioExplorer,
     Fretboard,
     HarmonicFieldExplorer,
+    IntervalExplorer,
     ChordDiagram,
     DimChordPositions,
     DimOverDominants,
