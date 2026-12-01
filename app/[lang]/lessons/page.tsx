@@ -9,6 +9,10 @@ import {
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getTopSections, type TreeNode } from "@/lib/content";
+import { aboveCounts, countsByMode, minLevel } from "@/lib/levels";
+import type { Level } from "@/lib/schema";
+import { ForMode } from "@/components/for-mode";
+import { LevelMore } from "@/components/level-filter";
 import { TONES, TONE_DOTS, TONE_TEXT, sectionTone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { defineMessages, hasLocale } from "@/lib/i18n";
@@ -52,6 +56,7 @@ function collectLessons(node: Section) {
     title: string;
     description?: string;
     group?: string;
+    level: Level;
   }[] = [];
   const visit = (nodes: TreeNode[], group?: string) => {
     for (const c of nodes) {
@@ -61,6 +66,7 @@ function collectLessons(node: Section) {
           title: c.lesson.frontmatter.title,
           description: c.lesson.frontmatter.description,
           group,
+          level: c.lesson.frontmatter.level,
         });
       } else {
         visit(c.children, c.title);
@@ -91,8 +97,15 @@ export default async function LessonsIndex({
         const tone = sectionTone(key, i);
         const Icon = SECTION_ICONS[key] ?? ChartNoAxesColumnIncreasing;
         const lessons = collectLessons(section);
+        const levels = lessons.map((l) => l.level);
+        const shown = countsByMode(levels);
         return (
-          <section key={key} className="mt-12">
+          <section
+            key={key}
+            className="mt-12"
+            data-level={minLevel(section)}
+            data-level-group=""
+          >
             <div className="mb-4 flex items-center gap-3">
               <span
                 aria-hidden
@@ -110,12 +123,18 @@ export default async function LessonsIndex({
                   TONE_TEXT[tone],
                 )}
               >
-                {t.lessonCount(lessons.length)}
+                <ForMode
+                  values={{
+                    1: t.lessonCount(shown[1]),
+                    2: t.lessonCount(shown[2]),
+                    3: t.lessonCount(shown[3]),
+                  }}
+                />
               </span>
             </div>
             <ul className="grid gap-3 sm:grid-cols-2">
               {lessons.map((lesson) => (
-                <li key={lesson.href}>
+                <li key={lesson.href} data-level={lesson.level}>
                   <Link
                     href={lesson.href}
                     className="group flex h-full flex-col gap-1.5 rounded-card border border-border bg-card p-4 transition-colors hover:border-accent-7 hover:bg-card-hover"
@@ -142,6 +161,7 @@ export default async function LessonsIndex({
                 </li>
               ))}
             </ul>
+            <LevelMore counts={aboveCounts(levels)} className="mt-2 -ml-3" />
           </section>
         );
       })}

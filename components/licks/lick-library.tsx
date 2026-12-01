@@ -9,6 +9,9 @@ import { useLocale, useMessages } from "@/components/locale-provider";
 import { NoteText } from "@/components/note-text";
 import { Select } from "@/components/select";
 import { useStoredState } from "@/lib/use-stored-state";
+import { useMode } from "@/lib/mode";
+import { aboveCounts } from "@/lib/levels";
+import { LevelMore } from "@/components/level-filter";
 import { FAVORITES_KEY, LEARNED_KEY } from "@/lib/licks/storage";
 import { displayChord } from "@/lib/licks/notation";
 import {
@@ -124,6 +127,7 @@ export function LickLibrary({ licks }: { licks: LickCard[] }) {
   const [technique, setTechnique] = React.useState<string | null>(null);
   const [rhythm, setRhythm] = React.useState<string | null>(null);
   const [level, setLevel] = React.useState<string | null>(null);
+  const [mode] = useMode();
   const [status, setStatus] = React.useState<string | null>(null);
 
   const options = React.useMemo(() => {
@@ -223,7 +227,9 @@ export function LickLibrary({ licks }: { licks: LickCard[] }) {
       </div>
 
       <div className="mt-3 flex h-5 items-center gap-2">
-        <span className="text-xs text-muted-foreground">{t.results(filtered.length)}</span>
+        <span className="text-xs text-muted-foreground">
+          {t.results(level ? filtered.length : filtered.filter((l) => l.level <= mode).length)}
+        </span>
         {hasFilters && (
           <button type="button" onClick={clear} className="text-xs text-accent-11 hover:text-accent-12 transition-colors">
             {t.clear}
@@ -231,12 +237,14 @@ export function LickLibrary({ licks }: { licks: LickCard[] }) {
         )}
       </div>
 
+      {/* An explicit level filter wins over the Modo: the group is revealed. */}
+      <div data-level-group="" data-reveal={level ? "" : undefined}>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {filtered.map((l) => (
+          <div key={l.slug} data-level={l.level}>
           <Link
-            key={l.slug}
             href={l.href}
-            className="group flex flex-col rounded-card border border-border bg-card p-4 transition-colors hover:border-accent-7 hover:bg-card-hover"
+            className="group flex h-full flex-col rounded-card border border-border bg-card p-4 transition-colors hover:border-accent-7 hover:bg-card-hover"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="font-display text-base">
@@ -275,7 +283,10 @@ export function LickLibrary({ licks }: { licks: LickCard[] }) {
               ))}
             </div>
           </Link>
+          </div>
         ))}
+      </div>
+      <LevelMore counts={aboveCounts(filtered.map((l) => l.level))} className="mt-2" />
       </div>
 
       {filtered.length === 0 && (

@@ -385,6 +385,24 @@ body {
 [data-user-level="2"] [data-level="3"] {
   display: none !important;
 }
+/* "+ N above your level" reveals its group's hidden items. More specific
+   than the hiding rule above, so it wins inside a revealed group. */
+[data-user-level] [data-level-group][data-reveal] [data-level] {
+  display: revert !important;
+}
+[data-level-group][data-reveal] [data-level-more] {
+  display: none !important;
+}
+/* Per-Modo variants (ForMode, LevelMore): only the reader's Modo shows.
+   No data-user-level on <html> means Avançado (Modo 3). */
+[data-for-mode] {
+  display: none;
+}
+html:not([data-user-level]) [data-for-mode="3"],
+[data-user-level="1"] [data-for-mode="1"],
+[data-user-level="2"] [data-for-mode="2"] {
+  display: revert;
+}
 /* The first-visit Modo banner, gone once the reader picked or dismissed it. */
 [data-mode-chosen] .mode-banner {
   display: none;

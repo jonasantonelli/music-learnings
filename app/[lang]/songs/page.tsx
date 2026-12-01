@@ -95,6 +95,7 @@ export default async function SongsPage({ params }: PageProps<"/[lang]/songs">) 
             tempo_feel: s.frontmatter.tempo_feel,
             form: s.frontmatter.form,
             tags: s.frontmatter.tags,
+            level: s.frontmatter.level,
           }))}
           allTags={allTags}
           allKeys={allKeys}

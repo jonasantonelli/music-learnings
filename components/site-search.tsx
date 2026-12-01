@@ -9,6 +9,8 @@ import type { SearchItem } from "@/lib/search-index";
 import { TONE_DOTS } from "@/lib/tones";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
+import { useMode } from "@/lib/mode";
+import { LevelDots, modeMessages } from "@/components/mode-selector";
 
 const messages = defineMessages({
   en: {
@@ -64,6 +66,8 @@ function score(item: SearchItem, terms: string[]): number {
 export function SiteSearch({ items }: { items: SearchItem[] }) {
   const router = useRouter();
   const t = useMessages(messages);
+  const [mode] = useMode();
+  const levelNames = useMessages(modeMessages).names;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -236,6 +240,12 @@ export function SiteSearch({ items }: { items: SearchItem[] }) {
                       {item.context}
                     </span>
                   </span>
+                  {/* Search never hides content above the Modo; it flags it. */}
+                  {item.level > mode && (
+                    <span title={levelNames[item.level]} className="shrink-0">
+                      <LevelDots level={item.level} />
+                    </span>
+                  )}
                   {i === active && (
                     <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   )}
