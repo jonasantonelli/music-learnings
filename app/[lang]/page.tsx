@@ -15,6 +15,8 @@ import { notFound } from "next/navigation";
 import { getTopSections, type TreeNode } from "@/lib/content";
 import { getAllSongs } from "@/lib/songs";
 import { getAllLicks } from "@/lib/licks";
+import { countsByMode, levelsUnder, minLevel } from "@/lib/levels";
+import { ForMode } from "@/components/for-mode";
 import { TONES, sectionTone, type Tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { defineMessages, hasLocale, localizeHref } from "@/lib/i18n";
@@ -78,18 +80,6 @@ const messages = defineMessages({
 
 type Section = Extract<TreeNode, { kind: "section" }>;
 
-function countLessons(node: Section): number {
-  let n = 0;
-  const visit = (nodes: TreeNode[]) => {
-    for (const c of nodes) {
-      if (c.kind === "lesson") n++;
-      else visit(c.children);
-    }
-  };
-  visit(node.children);
-  return n;
-}
-
 function findFirstLessonHref(node: Section): string | undefined {
   for (const c of node.children) {
     if (c.kind === "lesson") return c.lesson.href;
@@ -117,7 +107,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
 type CardProps = {
   href: string;
   title: string;
-  meta: string;
+  meta: React.ReactNode;
   description: string;
   icon: LucideIcon;
   tone: Tone;
@@ -127,7 +117,7 @@ function SectionCard({ href, title, meta, description, icon: Icon, tone }: CardP
   return (
     <Link
       href={href}
-      className="group flex flex-col gap-4 rounded-card border border-border bg-card p-5 transition-colors hover:border-accent-7 hover:bg-card-hover"
+      className="group flex h-full flex-col gap-4 rounded-card border border-border bg-card p-5 transition-colors hover:border-accent-7 hover:bg-card-hover"
     >
       <div className="flex items-center justify-between">
         <span
@@ -155,7 +145,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const t = messages[lang];
   const sections = getTopSections(lang);
   const songs = getAllSongs(lang);
-  const totalLessons = sections.reduce((n, s) => n + countLessons(s), 0);
+  // Counts per Modo: the static page carries all three, CSS shows the reader's.
+  const lessonLevels = sections.flatMap(levelsUnder);
+  const songLevels = songs.map((s) => s.frontmatter.level);
+  const songShown = countsByMode(songLevels);
+  const lickShown = countsByMode(getAllLicks(lang).map((l) => l.level));
   const firstSection = sections[0];
   const startHref = firstSection ? findFirstLessonHref(firstSection) : undefined;
 
@@ -200,13 +194,17 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 <dt className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                   {t.lessons}
                 </dt>
-                <dd className="mt-1.5 font-display text-3xl">{totalLessons}</dd>
+                <dd className="mt-1.5 font-display text-3xl">
+                  <ForMode values={countsByMode(lessonLevels)} />
+                </dd>
               </div>
               <div className="bg-card p-4">
                 <dt className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                   {t.songs}
                 </dt>
-                <dd className="mt-1.5 font-display text-3xl">{songs.length}</dd>
+                <dd className="mt-1.5 font-display text-3xl">
+                  <ForMode values={countsByMode(songLevels)} />
+                </dd>
               </div>
             </dl>
           </div>
@@ -219,23 +217,41 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               tone: sectionTone(key, i),
               icon: SECTION_ICONS[key] ?? ChartNoAxesColumnIncreasing,
             };
+            const shown = countsByMode(levelsUnder(section));
             return (
-              <SectionCard
-                key={key}
-                href={findFirstLessonHref(section) ?? localizeHref(lang, "/")}
-                title={section.title}
-                meta={t.lessonCount(countLessons(section))}
-                description={summarize(section)}
-                icon={style.icon}
-                tone={style.tone}
-              />
+              <div key={key} data-level={minLevel(section)}>
+                <SectionCard
+                  href={findFirstLessonHref(section) ?? localizeHref(lang, "/")}
+                  title={section.title}
+                  meta={
+                    <ForMode
+                      values={{
+                        1: t.lessonCount(shown[1]),
+                        2: t.lessonCount(shown[2]),
+                        3: t.lessonCount(shown[3]),
+                      }}
+                    />
+                  }
+                  description={summarize(section)}
+                  icon={style.icon}
+                  tone={style.tone}
+                />
+              </div>
             );
           })}
 
           <SectionCard
             href={localizeHref(lang, "/songs")}
             title={t.songs}
-            meta={t.chartCount(songs.length)}
+            meta={
+              <ForMode
+                values={{
+                  1: t.chartCount(songShown[1]),
+                  2: t.chartCount(songShown[2]),
+                  3: t.chartCount(songShown[3]),
+                }}
+              />
+            }
             description={t.songsDescription}
             icon={Music}
             tone="butter"
@@ -244,7 +260,15 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <SectionCard
             href={localizeHref(lang, "/licks")}
             title={t.licks}
-            meta={t.lickCount(getAllLicks(lang).length)}
+            meta={
+              <ForMode
+                values={{
+                  1: t.lickCount(lickShown[1]),
+                  2: t.lickCount(lickShown[2]),
+                  3: t.lickCount(lickShown[3]),
+                }}
+              />
+            }
             description={t.licksDescription}
             icon={AudioLines}
             tone="peach"

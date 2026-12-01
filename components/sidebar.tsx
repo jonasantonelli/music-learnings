@@ -9,6 +9,8 @@ import { useStoredState } from "@/lib/use-stored-state";
 
 import { cn } from "@/lib/utils";
 import type { TreeNode } from "@/lib/content";
+import { groupAboveCounts, minLevel } from "@/lib/levels";
+import { LevelMore } from "@/components/level-filter";
 import { TONE_DOTS, TONE_TEXT, sectionTone } from "@/lib/tones";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
@@ -75,7 +77,7 @@ function renderNode(node: TreeNode, depth: number, ctx: NavContext): React.React
   if (node.kind === "lesson") {
     const active = pathname === node.lesson.href;
     return (
-      <li key={node.lesson.href}>
+      <li key={node.lesson.href} data-level={node.lesson.frontmatter.level}>
         <Link
           href={node.lesson.href}
           onClick={onNavigate}
@@ -98,13 +100,18 @@ function renderNode(node: TreeNode, depth: number, ctx: NavContext): React.React
 
   const key = node.slug.join("/");
   const children = (
-    <ul className="pl-2">{node.children.map((c) => renderNode(c, depth + 1, ctx))}</ul>
+    <ul className="pl-2" data-level-group="">
+      {node.children.map((c) => renderNode(c, depth + 1, ctx))}
+      <LevelMore as="li" counts={groupAboveCounts(node.children)} />
+    </ul>
   );
+  // A section shows for every Modo that reaches at least one of its lessons.
+  const sectionLevel = minLevel(node);
 
   if (depth === 0) {
     const tone = sectionTone(key);
     return (
-      <li key={key}>
+      <li key={key} data-level={sectionLevel}>
         <div
           className={cn(
             "mt-5 mb-1.5 flex items-center gap-2 px-3 font-mono text-[11px] uppercase tracking-[0.08em]",
@@ -122,7 +129,7 @@ function renderNode(node: TreeNode, depth: number, ctx: NavContext): React.React
   const holdsActive = containsPath(node, pathname);
   const open = ctx.groups[key] ?? true;
   return (
-    <li key={key}>
+    <li key={key} data-level={sectionLevel}>
       <button
         type="button"
         onClick={() => ctx.toggle(key, !open)}
@@ -221,7 +228,12 @@ export function SidebarClient({ tree }: { tree: TreeNode[] }) {
     toggle: (key, value) => setGroups({ ...groups, [key]: value }),
   };
 
-  const list = <ul>{tree.map((n) => renderNode(n, 0, ctx))}</ul>;
+  const list = (
+    <ul data-level-group="">
+      {tree.map((n) => renderNode(n, 0, ctx))}
+      <LevelMore as="li" counts={groupAboveCounts(tree)} />
+    </ul>
+  );
 
   return (
     <>
