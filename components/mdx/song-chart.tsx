@@ -30,6 +30,7 @@ import {
 import { roleForDegree, type DegreeRole } from "@/lib/degree-roles";
 import { VoicingDiagram } from "./voicing-diagram";
 import { drop2Messages } from "./drop-2-shared";
+import { FUNCTION_COLORS, FunctionTag, functionMessages } from "./chord-function";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
 
@@ -46,6 +47,8 @@ export type SongSection = {
 type Props = {
   sections: SongSection[];
   songKey: string;
+  /** Blues harmony: I7 reads as tonic and IV7 as subdominant (see getChordFunction). */
+  blues?: boolean;
 };
 
 function normalizeBar(bar: SongBar): string[] {
@@ -54,27 +57,9 @@ function normalizeBar(bar: SongBar): string[] {
   return [];
 }
 
-const FUNCTION_COLORS: Record<ChordFunction, string> = {
-  tonic: "bg-tone-lilac border-tone-lilac-line text-tone-lilac-fg",
-  subdominant: "bg-tone-sky border-tone-sky-line text-tone-sky-fg",
-  dominant: "bg-tone-peach border-tone-peach-line text-tone-peach-fg",
-  other: "bg-card border-border text-foreground",
-};
-
-type FunctionName = Exclude<ChordFunction, "other">;
-
 const messages = defineMessages({
   en: {
     functions: "Functions:",
-    functionNames: {
-      tonic: "tonic",
-      subdominant: "subdominant",
-      dominant: "dominant",
-    } satisfies Record<FunctionName, string>,
-    functionAbbr: { tonic: "T", subdominant: "SD", dominant: "D" } satisfies Record<
-      FunctionName,
-      string
-    >,
     showVoicings: (chord: string) => `Show voicings for ${chord}`,
     popoverSubtitle: "Tetrad & drop-2 voicings",
     close: "Close",
@@ -85,12 +70,6 @@ const messages = defineMessages({
   },
   pt: {
     functions: "Funções:",
-    functionNames: {
-      tonic: "tônica",
-      subdominant: "subdominante",
-      dominant: "dominante",
-    },
-    functionAbbr: { tonic: "T", subdominant: "SD", dominant: "D" },
     showVoicings: (chord: string) => `Mostrar voicings de ${chord}`,
     popoverSubtitle: "Voicings de tétrade e drop-2",
     close: "Fechar",
@@ -101,12 +80,6 @@ const messages = defineMessages({
   },
   es: {
     functions: "Funciones:",
-    functionNames: {
-      tonic: "tónica",
-      subdominant: "subdominante",
-      dominant: "dominante",
-    },
-    functionAbbr: { tonic: "T", subdominant: "SD", dominant: "D" },
     showVoicings: (chord: string) => `Mostrar voicings de ${chord}`,
     popoverSubtitle: "Voicings de cuatríada y drop-2",
     close: "Cerrar",
@@ -117,20 +90,11 @@ const messages = defineMessages({
   },
 });
 
-function FunctionTag({ fn, className }: { fn: ChordFunction; className: string }) {
-  const t = useMessages(messages);
-  if (fn === "other") return null;
-  return (
-    <abbr title={t.functionNames[fn]} className={cn("no-underline", className)}>
-      {t.functionAbbr[fn]}
-    </abbr>
-  );
-}
-
 type IIVILookup = Map<string, { label: string }>;
 
-export function SongChart({ sections, songKey }: Props) {
+export function SongChart({ sections, songKey, blues = false }: Props) {
   const t = useMessages(messages);
+  const tf = useMessages(functionMessages);
   const keyRoot = parseKeyName(songKey);
   const [popover, setPopover] = useState<PopoverState>(null);
 
@@ -183,7 +147,7 @@ export function SongChart({ sections, songKey }: Props) {
               )}
             />
             <span className="text-muted-foreground capitalize">
-              {t.functionNames[fn]}
+              {tf.functionNames[fn]}
             </span>
           </span>
         ))}
@@ -208,7 +172,7 @@ export function SongChart({ sections, songKey }: Props) {
               className={cn(
                 "relative overflow-hidden rounded-lg border min-h-[3.5rem] sm:min-h-[4rem] transition-colors",
                 isMulti ? "flex" : "flex flex-col items-center justify-center",
-                !isMulti && FUNCTION_COLORS[getBarFunction(chords[0], keyRoot)],
+                !isMulti && FUNCTION_COLORS[getBarFunction(chords[0], keyRoot, blues)],
                 isMulti && "border-border",
                 hasAnyIIVI && "ring-2 ring-accent-9 ring-offset-1 ring-offset-background",
               )}
@@ -216,7 +180,7 @@ export function SongChart({ sections, songKey }: Props) {
               {isMulti ? (
                 chords.map((chord, ci) => {
                   const parsed = parseChordSymbol(chord);
-                  const fn = parsed ? getChordFunction(parsed, keyRoot) : "other";
+                  const fn = parsed ? getChordFunction(parsed, keyRoot, { blues }) : "other";
                   const iiviInfo = iiviLookup.get(`${sectionIndex}-${barIndex}-${ci}`);
 
                   return (
@@ -252,6 +216,7 @@ export function SongChart({ sections, songKey }: Props) {
                 <SingleChordCell
                   chord={chords[0]}
                   keyRoot={keyRoot}
+                  blues={blues}
                   iiviInfo={iiviLookup.get(`${sectionIndex}-${barIndex}-0`)}
                   onChordClick={openVoicings}
                 />
@@ -290,17 +255,19 @@ export function SongChart({ sections, songKey }: Props) {
 function SingleChordCell({
   chord,
   keyRoot,
+  blues,
   iiviInfo,
   onChordClick,
 }: {
   chord: string;
   keyRoot: number;
+  blues: boolean;
   iiviInfo?: { label: string };
   onChordClick: (chord: string) => void;
 }) {
   const t = useMessages(messages);
   const parsed = parseChordSymbol(chord);
-  const fn = parsed ? getChordFunction(parsed, keyRoot) : "other";
+  const fn = parsed ? getChordFunction(parsed, keyRoot, { blues }) : "other";
 
   return (
     <button
@@ -324,9 +291,9 @@ function SingleChordCell({
   );
 }
 
-function getBarFunction(chord: string, keyRoot: number): ChordFunction {
+function getBarFunction(chord: string, keyRoot: number, blues: boolean): ChordFunction {
   const parsed = parseChordSymbol(chord);
-  return parsed ? getChordFunction(parsed, keyRoot) : "other";
+  return parsed ? getChordFunction(parsed, keyRoot, { blues }) : "other";
 }
 
 function buildPopoverLabels(

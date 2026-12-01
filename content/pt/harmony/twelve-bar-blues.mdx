@@ -1,0 +1,96 @@
+---
+title: Blues de 12 Compassos
+description: A forma mais tocada do jazz em três versões — o blues básico, o jazz blues e o blues menor — com a função de cada acorde.
+tags: ["harmonia", "blues", "forma", "progressões", "iniciante"]
+order: 3
+level: 1
+---
+
+O **blues de 12 compassos** é a forma que todo músico de jazz precisa saber de
+cor: é o que se toca numa jam quando ninguém combinou nada. São 12 compassos
+divididos em três frases de quatro, e a harmonia gira em torno de três
+acordes — **I7**, **IV7** e **V7**.
+
+### Por que o I7 é tônica
+
+No [campo harmônico maior](/lessons/harmony/harmonic-field), um acorde com 7ª
+menor é sempre o dominante. No blues não: o I7 e o IV7 são o som de casa, e a
+♭7 é a cor da música, não uma tensão que pede resolução. Por isso, nas cifras
+abaixo, o **I7** aparece como **tônica** e o **IV7** como **subdominante**.
+
+### 1. Blues básico (em F)
+
+A versão mais simples, com o *quick change*: o IV7 já no compasso 2.
+
+<SongChart
+  blues
+  songKey="F major"
+  sections={[
+    { label: "1–4", bars: [{ chord: "F7" }, { chord: "Bb7" }, { chord: "F7" }, { chord: "F7" }] },
+    { label: "5–8", bars: [{ chord: "Bb7" }, { chord: "Bb7" }, { chord: "F7" }, { chord: "F7" }] },
+    { label: "9–12", bars: [{ chord: "C7" }, { chord: "Bb7" }, { chord: "F7" }, { chord: "C7" }] },
+  ]}
+/>
+
+- **Compassos 1–4** — o I7, com uma visita ao IV7 no compasso 2
+- **Compassos 5–8** — o IV7 e a volta para o I7
+- **Compassos 9–12** — V7 → IV7 → I7, e o V7 no compasso 12 leva de volta ao
+  início (o *turnaround*)
+
+### 2. Jazz blues (em F)
+
+O mesmo esqueleto, com os acordes de passagem que o bebop acrescentou: ii-V
+para chegar no IV7, um diminuto de passagem e um ii-V no lugar do V7–IV7.
+
+<SongChart
+  blues
+  songKey="F major"
+  sections={[
+    { label: "1–4", bars: [{ chord: "F7" }, { chord: "Bb7" }, { chord: "F7" }, { chords: ["Cm7", "F7"] }] },
+    { label: "5–8", bars: [{ chord: "Bb7" }, { chord: "Bdim7" }, { chord: "F7" }, { chord: "D7" }] },
+    { label: "9–12", bars: [{ chord: "Gm7" }, { chord: "C7" }, { chords: ["F7", "D7"] }, { chords: ["Gm7", "C7"] }] },
+  ]}
+/>
+
+- **Compasso 4** — Cm7–F7 é o ii-V que leva ao B♭7 (o IV)
+- **Compasso 6** — B°7 é um diminuto de passagem entre B♭7 e F7
+- **Compassos 8–10** — D7 → Gm7 → C7: o D7 prepara o Gm7, e Gm7–C7 é o ii-V
+  que volta para o F7
+- **Compassos 11–12** — o *turnaround* I–VI–ii–V (F7–D7–Gm7–C7)
+
+### 3. Blues menor (em C)
+
+A tônica e o IV são acordes menores, e o compasso 9 troca o V7 pelo ♭VI7, que
+desce meio tom até o V7. É a forma de [Equinox](/songs/equinox) e de
+[Mr. PC](/songs/mr-pc).
+
+<SongChart
+  blues
+  songKey="C minor"
+  sections={[
+    { label: "1–4", bars: [{ chord: "Cm7" }, { chord: "Fm7" }, { chord: "Cm7" }, { chord: "Cm7" }] },
+    { label: "5–8", bars: [{ chord: "Fm7" }, { chord: "Fm7" }, { chord: "Cm7" }, { chord: "Cm7" }] },
+    { label: "9–12", bars: [{ chord: "Ab7" }, { chord: "G7" }, { chord: "Cm7" }, { chord: "G7" }] },
+  ]}
+/>
+
+### O que improvisar
+
+- **Escala blues do tom** — a [escala blues](/lessons/scales/pentatonic/blues-scale)
+  de F serve para o blues em F inteiro; é o som mais direto
+- **Pentatônica menor** — a [pentatônica menor](/lessons/scales/pentatonic/minor-pentatonic)
+  do tom, sem a ♭5, é o ponto de partida
+- **Arpejos de cada acorde** — no jazz blues, mire a 3ª de cada acorde quando
+  ele chega (A no F7, D no B♭7); é o que faz a harmonia aparecer no solo
+- **Licks** — ouça [Blues I7–IV7](/licks/green-blues-i-iv) e
+  [ii–V com sotaque blues em Fá](/licks/wes-blues-ii-v)
+
+### Dicas de estudo
+
+- **Decore a forma** — toque o blues básico com
+  [shell voicings](/lessons/harmony/shell-voicings) até conseguir contar os 12
+  compassos sem olhar
+- **Todos os tons** — F e B♭ são os tons mais comuns do jazz blues; depois
+  passe para os outros com a roda da Prática Diária
+- **Ouça a ♭3 contra o I7** — a ♭3 do tom tocada sobre o I7 é a *blue note*
+  mais característica; o choque é o som

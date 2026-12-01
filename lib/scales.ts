@@ -206,6 +206,32 @@ export const SCALES: Record<string, ScaleDefinition> = {
     colorTones: [11],
     labels: { 8: "♯5" },
   },
+  "major-pentatonic": {
+    slug: "major-pentatonic",
+    name: "Major Pentatonic",
+    altNames: [],
+    intervals: [0, 2, 4, 7, 9],
+    degrees: ["R", "2", "3", "5", "6"],
+  },
+  "minor-pentatonic": {
+    slug: "minor-pentatonic",
+    name: "Minor Pentatonic",
+    altNames: [],
+    intervals: [0, 3, 5, 7, 10],
+    degrees: ["R", "♭3", "4", "5", "♭7"],
+  },
+  blues: {
+    slug: "blues",
+    name: "Blues Scale",
+    altNames: [],
+    intervals: [0, 3, 5, 6, 7, 10],
+    degrees: ["R", "♭3", "4", "♭5", "5", "♭7"],
+    // The ♭5 "blue note" is a chromatic passing tone between 4 and 5: it sits
+    // outside the pentatonic box frame, but is highlighted as the color tone.
+    passingTones: [6],
+    colorTones: [6],
+    labels: { 6: "♭5" },
+  },
 };
 
 /**
@@ -235,6 +261,9 @@ const SCALE_NAMES = defineMessages<Record<string, string>>({
     "bebop-major": "Bebop Major",
     "bebop-dorian": "Bebop Dorian",
     "bebop-melodic-minor": "Bebop Melodic Minor",
+    "major-pentatonic": "Major Pentatonic",
+    "minor-pentatonic": "Minor Pentatonic",
+    blues: "Blues Scale",
   },
   pt: {
     ionian: "Jônio",
@@ -257,6 +286,9 @@ const SCALE_NAMES = defineMessages<Record<string, string>>({
     "bebop-major": "Bebop Maior",
     "bebop-dorian": "Bebop Dórico",
     "bebop-melodic-minor": "Bebop Menor Melódica",
+    "major-pentatonic": "Pentatônica Maior",
+    "minor-pentatonic": "Pentatônica Menor",
+    blues: "Escala Blues",
   },
   es: {
     ionian: "Jónico",
@@ -279,6 +311,9 @@ const SCALE_NAMES = defineMessages<Record<string, string>>({
     "bebop-major": "Bebop Mayor",
     "bebop-dorian": "Bebop Dórico",
     "bebop-melodic-minor": "Bebop Menor Melódica",
+    "major-pentatonic": "Pentatónica Mayor",
+    "minor-pentatonic": "Pentatónica Menor",
+    blues: "Escala Blues",
   },
 });
 
@@ -400,12 +435,8 @@ export type CAGEDScalePosition = {
   maxFret: number;
 };
 
-export function getCAGEDScalePositions(
-  scale: ScaleDefinition,
-  root: number,
-): CAGEDScalePosition[] {
-  const pcSet = new Set(scale.intervals.map((i) => (root + i) % 12));
-
+/** The five CAGED shapes for `root`, each with the fret its hand frame centers on, low to high. */
+function cagedShapeCenters(root: number): { name: string; center: number }[] {
   const rootFret = (si: number) =>
     ((root - (STRING_MIDI[si] % 12)) % 12 + 12) % 12;
 
@@ -425,7 +456,145 @@ export function getCAGEDScalePositions(
     if (s.center < 2) s.center += 12;
   }
 
-  shapeDefs.sort((a, b) => a.center - b.center);
+  return shapeDefs.sort((a, b) => a.center - b.center);
+}
+
+/** Scale tones that count toward a fingering frame (passing tones excluded). */
+export function coreIntervals(scale: ScaleDefinition): number[] {
+  const passing = new Set(scale.passingTones ?? []);
+  return scale.intervals.filter((i) => !passing.has(i));
+}
+
+/** Pentatonic-based scales (five core tones) are played in two-note-per-string boxes. */
+export function usesPentatonicBoxes(scale: ScaleDefinition): boolean {
+  return coreIntervals(scale).length === 5;
+}
+
+/** 3NPS positions only exist for seven-tone scales (passing tones aside). */
+export function has3NPSPositions(scale: ScaleDefinition): boolean {
+  return coreIntervals(scale).length === 7;
+}
+
+/**
+ * The five pentatonic boxes: two notes on every string, one box starting on
+ * each core tone on the low E string. The boxes tile the neck the same way
+ * the CAGED shapes do, so each takes the name of the shape it lines up with.
+ *
+ * Passing tones (the blues scale's ♭5) are added inside a box where they fall
+ * between two of its notes in pitch, on the string that keeps them within the
+ * box's frets — they never count toward the two notes per string.
+ */
+export function getPentatonicBoxes(
+  scale: ScaleDefinition,
+  root: number,
+): CAGEDScalePosition[] {
+  const core = coreIntervals(scale);
+  const corePcs = new Set(core.map((i) => (root + i) % 12));
+  const passingPcs = new Set((scale.passingTones ?? []).map((i) => (root + i) % 12));
+  const lowE = STRING_MIDI[0];
+  const nextCore = (midi: number) => {
+    let m = midi + 1;
+    while (!corePcs.has(m % 12)) m++;
+    return m;
+  };
+
+  type Note = { si: number; fret: number; midi: number };
+
+  const boxes = core.map((iv) => {
+    let startFret = ((root + iv - lowE) % 12 + 12) % 12 || 12;
+    const build = (fret: number): Note[] => {
+      const notes: Note[] = [];
+      let midi = lowE + fret;
+      for (let si = 0; si < 6; si++) {
+        for (let k = 0; k < 2; k++) {
+          notes.push({ si, fret: midi - STRING_MIDI[si], midi });
+          midi = nextCore(midi);
+        }
+      }
+      return notes;
+    };
+    let notes = build(startFret);
+    // A box low on the neck can reach behind the nut; play it an octave up.
+    if (notes.some((n) => n.fret < 1)) {
+      startFret += 12;
+      notes = build(startFret);
+    }
+
+    const minFret = Math.min(...notes.map((n) => n.fret));
+    const maxFret = Math.max(...notes.map((n) => n.fret));
+    const lo = (si: number) => notes[si * 2].midi;
+    const hi = (si: number) => notes[si * 2 + 1].midi;
+
+    const extras: Note[] = [];
+    for (let midi = lo(0) + 1; midi < hi(5); midi++) {
+      if (!passingPcs.has(midi % 12)) continue;
+      // Strings whose stretch of the box the note falls in, in pitch order:
+      // between this string's first note and the next string's first note.
+      const options: Note[] = [];
+      for (let si = 0; si < 6; si++) {
+        const upper = si < 5 ? lo(si + 1) : hi(si);
+        const fromBelow = si > 0 && midi > hi(si - 1) && midi < lo(si);
+        if ((midi > lo(si) && midi < upper) || fromBelow) {
+          const fret = midi - STRING_MIDI[si];
+          if (fret >= 1) options.push({ si, fret, midi });
+        }
+      }
+      const outside = (n: Note) =>
+        n.fret < minFret ? minFret - n.fret : n.fret > maxFret ? n.fret - maxFret : 0;
+      options.sort((a, b) => outside(a) - outside(b) || a.si - b.si);
+      if (options[0]) extras.push(options[0]);
+    }
+
+    const all = [...notes, ...extras];
+    const frets = all.map((n) => n.fret);
+    return {
+      markers: all.map(
+        (n): ScaleMarker => ({
+          string: 6 - n.si,
+          fret: n.fret,
+          intervalPc: intervalFromRoot(n.midi, root),
+        }),
+      ),
+      minFret: Math.min(...frets),
+      maxFret: Math.max(...frets),
+    };
+  });
+
+  boxes.sort((a, b) => a.minFret - b.minFret);
+
+  // Name the boxes after the CAGED shapes: both run around the neck in the
+  // same cyclic order, so pick the rotation that lines their centers up best.
+  const shapes = cagedShapeCenters(root);
+  const center = (b: { minFret: number; maxFret: number }) => (b.minFret + b.maxFret) / 2;
+  const fretDistance = (a: number, b: number) => {
+    const d = Math.abs(a - b) % 12;
+    return Math.min(d, 12 - d);
+  };
+  let bestRotation = 0;
+  let bestCost = Infinity;
+  for (let r = 0; r < shapes.length; r++) {
+    const cost = boxes.reduce(
+      (sum, b, i) => sum + fretDistance(center(b), shapes[(i + r) % shapes.length].center),
+      0,
+    );
+    if (cost < bestCost) {
+      bestCost = cost;
+      bestRotation = r;
+    }
+  }
+
+  return boxes.map((b, i) => ({
+    name: shapes[(i + bestRotation) % shapes.length].name,
+    ...b,
+  }));
+}
+
+export function getCAGEDScalePositions(
+  scale: ScaleDefinition,
+  root: number,
+): CAGEDScalePosition[] {
+  const pcSet = new Set(scale.intervals.map((i) => (root + i) % 12));
+  const shapeDefs = cagedShapeCenters(root);
 
   return shapeDefs.map((def): CAGEDScalePosition => {
     const baseLow = def.center - 1;
