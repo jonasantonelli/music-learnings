@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getAllLessons, getLessonBySlug, getSectionTrail } from "@/lib/content";
+import { LevelNotice } from "@/components/level-notice";
 import { hasLocale, htmlLang, locales } from "@/lib/i18n";
 import { localizedAnchor } from "@/components/mdx/localized-link";
 import { useMDXComponents } from "@/mdx-components";
@@ -51,6 +52,7 @@ export default async function LessonPage({
 
   return (
     <article className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <LevelNotice level={lesson.frontmatter.level} />
       <header className="mb-10">
         {trail.length > 0 && (
           <p className="mb-3 font-mono text-xs text-muted-foreground">
