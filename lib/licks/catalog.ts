@@ -481,4 +481,91 @@ export const LICKS: LickDefinition[] = [
     notes:
       "A4/2 Eb4/2 | D4/2 Ab4/2 | A4/2 Eb4/2 | Eb4/2 Eb4/2 | D4/2 Ab4/2 | Ab4/2 D4/2 | Eb4/2 A4/2 | F#4/2 C5/2 | Bb4/2 F4/2 | E4/2 Bb4/2 | A4/2 C5/2 | Bb4/2 Bb4/2",
   },
+
+  // Enclosure exercises (lesson: Enclosures). Every target lands on beat 1
+  // or 3 and is a chord tone; the notes before it surround it.
+  {
+    slug: "chromatic-approach-from-below",
+    title: {
+      en: "Chromatic approach from below",
+      pt: "Aproximação cromática por baixo",
+      es: "Aproximación cromática por abajo",
+    },
+    description: {
+      en: "Up the Cmaj7 arpeggio, each chord tone reached from a half step below on the off-beat before it.",
+      pt: "Subindo o arpejo de Cmaj7, cada nota do acorde alcançada pelo meio tom de baixo, no contratempo anterior.",
+      es: "Subiendo el arpegio de Cmaj7, cada nota del acorde alcanzada desde medio tono abajo, en el contratiempo anterior.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "v-i",
+    style: "bebop",
+    techniques: ["chromatic-approach"],
+    level: 2,
+    chords: ["Cmaj7", "Cmaj7", "Cmaj7"],
+    notes: "r/2 r/4 r/8 B3/8 | C4/4 r/8 D#4/8 E4/4 r/8 F#4/8 | G4/4 r/8 A#4/8 B4/2",
+  },
+  {
+    slug: "enclosure-scale-above-chromatic-below",
+    title: {
+      en: "Enclosure: scale above, chromatic below",
+      pt: "Enclosure: escala acima, cromática abaixo",
+      es: "Enclosure: escala arriba, cromática abajo",
+    },
+    description: {
+      en: "The classic bebop enclosure: the scale note above, the half step below, then the target — E, G and B of Cmaj7.",
+      pt: "O enclosure clássico do bebop: a nota da escala acima, o meio tom abaixo e então o alvo — Mi, Sol e Si do Cmaj7.",
+      es: "El enclosure clásico del bebop: la nota de la escala arriba, el medio tono abajo y luego el objetivo — Mi, Sol y Si de Cmaj7.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "v-i",
+    style: "bebop",
+    techniques: ["enclosure"],
+    level: 2,
+    chords: ["Cmaj7", "Cmaj7", "Cmaj7"],
+    notes: "r/2 r/4 F4/8 D#4/8 | E4/4 A4/8 F#4/8 G4/4 C5/8 A#4/8 | B4/1",
+  },
+  {
+    slug: "enclosure-thirds-ii-v-i",
+    title: {
+      en: "Enclosing the 3rds of a ii–V–I",
+      pt: "Cercando as 3ªs do ii–V–I",
+      es: "Rodeando las 3.ªs del ii–V–I",
+    },
+    description: {
+      en: "Each bar ends by surrounding the next chord's 3rd, which lands on beat 1: B for G7, E for Cmaj7.",
+      pt: "Cada compasso termina cercando a 3ª do próximo acorde, que cai no tempo 1: Si no G7, Mi no Cmaj7.",
+      es: "Cada compás termina rodeando la 3.ª del acorde siguiente, que cae en el tiempo 1: Si en G7, Mi en Cmaj7.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "major-ii-v-i",
+    style: "bebop",
+    techniques: ["enclosure", "guide-tones"],
+    level: 2,
+    chords: ["Dm7", "G7", "Cmaj7"],
+    notes: "F4/4 A4/4 D5/4 C5/8 A#4/8 | B4/4 D5/4 G5/4 F5/8 D#5/8 | E5/1",
+  },
+  {
+    slug: "enclosure-double-chromatic",
+    title: {
+      en: "Double chromatic enclosure",
+      pt: "Enclosure cromático duplo",
+      es: "Enclosure cromático doble",
+    },
+    description: {
+      en: "A half step above, a half step below, then the target — the root and 5th of Cmaj7, approached from outside the scale.",
+      pt: "Meio tom acima, meio tom abaixo e então o alvo — a fundamental e a 5ª do Cmaj7, alcançadas de fora da escala.",
+      es: "Medio tono arriba, medio tono abajo y luego el objetivo — la fundamental y la 5.ª de Cmaj7, alcanzadas desde fuera de la escala.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "v-i",
+    style: "bebop",
+    techniques: ["enclosure", "chromatic-approach"],
+    level: 2,
+    chords: ["Cmaj7", "Cmaj7", "Cmaj7"],
+    notes: "r/2 r/4 Db4/8 B3/8 | C4/4 Ab4/8 F#4/8 G4/4 Db5/8 B4/8 | C5/1",
+  },
 ];
