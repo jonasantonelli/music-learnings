@@ -393,4 +393,92 @@ export const LICKS: LickDefinition[] = [
     chords: ["F7", "Bb7"],
     notes: "r/8 C5/8 Eb5/8 E5/8 F5/8 Ab5/8 F5/8 C5/8 | D5/4 C5/8 Bb4/8 Ab4/8 F4/8 D4/4",
   },
+
+  // Guide-tone exercises (lesson: Guide Tones). Only 3rds and 7ths; each
+  // chord's 7th steps to the next chord's 3rd, its 3rd holds as the next 7th.
+  {
+    slug: "guide-tones-major-ii-v-i",
+    title: {
+      en: "Guide tones: major ii–V–I",
+      pt: "Notas-guia: ii–V–I maior",
+      es: "Notas guía: ii–V–I mayor",
+    },
+    description: {
+      en: "The 3rd and 7th of each chord in half notes. Dm7's C falls to B (3rd of G7), G7's F falls to E (3rd of Cmaj7).",
+      pt: "A 3ª e a 7ª de cada acorde em mínimas. O Dó do Dm7 desce para o Si (3ª do G7), o Fá do G7 desce para o Mi (3ª do Cmaj7).",
+      es: "La 3.ª y la 7.ª de cada acorde en blancas. El Do de Dm7 baja a Si (3.ª de G7), el Fa de G7 baja a Mi (3.ª de Cmaj7).",
+    },
+    exercise: true,
+    key: "C",
+    progression: "major-ii-v-i",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"],
+    notes: "F4/2 C5/2 | B4/2 F4/2 | E4/2 B4/2 | E4/1",
+  },
+  {
+    slug: "guide-tones-minor-ii-v-i",
+    title: {
+      en: "Guide tones: minor ii–V–i",
+      pt: "Notas-guia: ii–V–i menor",
+      es: "Notas guía: ii–V–i menor",
+    },
+    description: {
+      en: "Same motion in minor: Dm7♭5's C falls to B, G7's F falls to E♭, the minor 3rd of Cm7.",
+      pt: "O mesmo movimento no menor: o Dó do Dm7♭5 desce para o Si, o Fá do G7 desce para o Mi♭, a 3ª menor do Cm7.",
+      es: "El mismo movimiento en menor: el Do de Dm7♭5 baja a Si, el Fa de G7 baja a Mi♭, la 3.ª menor de Cm7.",
+    },
+    exercise: true,
+    key: "Cm",
+    progression: "minor-ii-v-i",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["Dm7b5", "G7", "Cm7", "Cm7"],
+    notes: "F4/2 C5/2 | B4/2 F4/2 | Eb4/2 Bb4/2 | Eb4/1",
+  },
+  {
+    slug: "guide-tones-autumn-leaves",
+    title: {
+      en: "Guide tones: Autumn Leaves (A section)",
+      pt: "Notas-guia: Autumn Leaves (seção A)",
+      es: "Notas guía: Autumn Leaves (sección A)",
+    },
+    description: {
+      en: "3rds and 7ths through the major ii–V–I to B♭ and the minor ii–V–i to G minor, moving by step from chord to chord.",
+      pt: "3ªs e 7ªs pelo ii–V–I maior para Si♭ e pelo ii–V–i menor para Sol menor, andando por grau conjunto de acorde em acorde.",
+      es: "3.ªs y 7.ªs por el ii–V–I mayor a Si♭ y el ii–V–i menor a Sol menor, moviéndose por grado conjunto de acorde en acorde.",
+    },
+    exercise: true,
+    key: "Gm",
+    progression: "minor-ii-v-i",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["Cm7", "F7", "Bbmaj7", "Ebmaj7", "Am7b5", "D7", "Gm7", "Gm7"],
+    notes: "Eb4/2 Bb4/2 | A4/2 Eb4/2 | D4/2 A4/2 | G4/2 D5/2 | C5/2 G4/2 | F#4/2 C5/2 | Bb4/2 F4/2 | Bb4/1",
+  },
+  {
+    slug: "guide-tones-jazz-blues",
+    title: {
+      en: "Guide tones: jazz blues in F",
+      pt: "Notas-guia: jazz blues em Fá",
+      es: "Notas guía: jazz blues en Fa",
+    },
+    description: {
+      en: "A guide-tone line through all 12 bars of a jazz blues, one note per chord in the bars with two chords.",
+      pt: "Uma linha de notas-guia pelos 12 compassos de um jazz blues, uma nota por acorde nos compassos com dois acordes.",
+      es: "Una línea de notas guía por los 12 compases de un jazz blues, una nota por acorde en los compases con dos acordes.",
+    },
+    exercise: true,
+    key: "F",
+    progression: "blues",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["F7", "Bb7", "F7", "Cm7 F7", "Bb7", "Bdim7", "F7", "D7", "Gm7", "C7", "F7 D7", "Gm7 C7"],
+    notes:
+      "A4/2 Eb4/2 | D4/2 Ab4/2 | A4/2 Eb4/2 | Eb4/2 Eb4/2 | D4/2 Ab4/2 | Ab4/2 D4/2 | Eb4/2 A4/2 | F#4/2 C5/2 | Bb4/2 F4/2 | E4/2 Bb4/2 | A4/2 C5/2 | Bb4/2 Bb4/2",
+  },
 ];
