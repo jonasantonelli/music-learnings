@@ -412,6 +412,16 @@ html:not([data-user-level]) [data-for-mode="3"],
 [data-user-level="2"] .level-notice[data-notice-level="3"] {
   display: block;
 }
+/* <Level min max> text blocks in MDX: hidden outside their Modo range.
+   No data-user-level means Avançado (Modo 3). */
+[data-user-level="1"] [data-min-mode="2"],
+[data-user-level="1"] [data-min-mode="3"],
+[data-user-level="2"] [data-min-mode="3"],
+html:not([data-user-level]) [data-max-mode="1"],
+html:not([data-user-level]) [data-max-mode="2"],
+[data-user-level="2"] [data-max-mode="1"] {
+  display: none;
+}
 /* The first-visit Modo banner, gone once the reader picked or dismissed it. */
 [data-mode-chosen] .mode-banner {
   display: none;
