@@ -11,6 +11,7 @@ import "../globals.css";
 import { LocaleProvider } from "@/components/locale-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { defineMessages, hasLocale, htmlLang, locales } from "@/lib/i18n";
+import { MODE_INIT_SCRIPT } from "@/lib/mode-script";
 
 // Light theme (Studio) uses Geist; dark theme (Nocturne) swaps to
 // Figtree / Bricolage Grotesque / JetBrains Mono via CSS variables.
@@ -70,6 +71,12 @@ export default async function RootLayout({
       className={`${fontVariables} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        {/* Applies the reader's Modo before first paint (ADR 0001). A plain
+            inline script, not next/script: beforeInteractive inline code is
+            queued for Next's runtime, which can run after the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: MODE_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider
           attribute="class"

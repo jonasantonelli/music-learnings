@@ -376,3 +376,16 @@ body {
 .lick-staff .lick-note-active .lick-tab-bg {
   fill: var(--lick-active-bg);
 }
+
+/* Modo (ADR 0001): <html data-user-level> is set before first paint from the
+   reader's choice; anything marked with a higher data-level is hidden. No
+   attribute means Avançado, which hides nothing. */
+[data-user-level="1"] [data-level="2"],
+[data-user-level="1"] [data-level="3"],
+[data-user-level="2"] [data-level="3"] {
+  display: none !important;
+}
+/* The first-visit Modo banner, gone once the reader picked or dismissed it. */
+[data-mode-chosen] .mode-banner {
+  display: none;
+}
