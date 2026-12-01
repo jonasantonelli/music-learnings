@@ -5,6 +5,9 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { defineMessages } from "@/lib/i18n";
 import { formatKey } from "@/lib/song-analysis";
+import { aboveCounts } from "@/lib/levels";
+import type { Level } from "@/lib/schema";
+import { LevelMore } from "@/components/level-filter";
 import { useLocale, useMessages } from "@/components/locale-provider";
 
 const messages = defineMessages({
@@ -50,6 +53,7 @@ type SongItem = {
   tempo_feel: string;
   form: string;
   tags: string[];
+  level: Level;
 };
 
 type Props = {
@@ -140,12 +144,13 @@ export function SongFilters({ songs, allTags, allKeys, allStyles }: Props) {
         </div>
       )}
 
+      <div data-level-group="">
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {filtered.map((song) => (
+          <div key={song.slug} data-level={song.level}>
           <Link
-            key={song.slug}
             href={song.href}
-            className="group rounded-card border border-border bg-card p-4 transition-colors hover:border-accent-7 hover:bg-card-hover"
+            className="group block h-full rounded-card border border-border bg-card p-4 transition-colors hover:border-accent-7 hover:bg-card-hover"
           >
             <div className="font-display text-base">{song.title}</div>
             <div className="mt-0.5 text-sm text-muted-foreground">
@@ -163,7 +168,10 @@ export function SongFilters({ songs, allTags, allKeys, allStyles }: Props) {
               </span>
             </div>
           </Link>
+          </div>
         ))}
+      </div>
+      <LevelMore counts={aboveCounts(filtered.map((s) => s.level))} className="mt-2" />
       </div>
 
       {filtered.length === 0 && songs.length > 0 && (

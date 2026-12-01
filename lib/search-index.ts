@@ -3,6 +3,7 @@ import { getAllSongs } from "./songs";
 import { getAllLicks } from "./licks";
 import { progressionLabel, techniqueLabel } from "./licks/taxonomy";
 import { sectionTone, type Tone } from "./tones";
+import type { Level } from "./schema";
 import { defineMessages, type Locale } from "./i18n";
 
 const messages = defineMessages({
@@ -20,6 +21,8 @@ export type SearchItem = {
   /** Extra text matched against the query but not displayed. */
   keywords: string;
   tone: Tone;
+  /** Shown as a badge when above the reader's Modo; search never hides it. */
+  level: Level;
 };
 
 const _indexes = new Map<Locale, SearchItem[]>();
@@ -46,6 +49,7 @@ export function getSearchIndex(lang: Locale): SearchItem[] {
           description: fm.description,
           keywords: fm.tags.join(" "),
           tone,
+          level: fm.level,
         });
       }
     };
@@ -61,6 +65,7 @@ export function getSearchIndex(lang: Locale): SearchItem[] {
       description: `${fm.key} · ${fm.form} · ${fm.tempo_feel}`,
       keywords: [fm.composer, fm.style, ...fm.tags].join(" "),
       tone: "butter",
+      level: fm.level,
     });
   }
 
@@ -76,6 +81,7 @@ export function getSearchIndex(lang: Locale): SearchItem[] {
         ...lick.techniques.map((x) => techniqueLabel(x, lang)),
       ].join(" "),
       tone: "peach",
+      level: lick.level,
     });
   }
 
