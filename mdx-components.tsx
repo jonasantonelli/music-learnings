@@ -8,6 +8,7 @@ import { Drop2Diatonic } from "@/components/mdx/drop-2-diatonic";
 import { Drop2Explorer } from "@/components/mdx/drop-2-explorer";
 import { Drop2Progression } from "@/components/mdx/drop-2-progression";
 import { ScaleExplorer } from "@/components/mdx/scale-explorer";
+import { ShellVoicingExplorer } from "@/components/mdx/shell-voicing-explorer";
 import { SongChart } from "@/components/mdx/song-chart";
 import { SuperimpositionExplorer } from "@/components/mdx/superimposition-explorer";
 import { TetradChordExplorer } from "@/components/mdx/tetrad-chord-explorer";
@@ -30,6 +31,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     Drop2Explorer,
     Drop2Progression,
     ScaleExplorer,
+    ShellVoicingExplorer,
     SongChart,
     SuperimpositionExplorer,
     TetradChordExplorer,
