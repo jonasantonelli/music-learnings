@@ -403,6 +403,15 @@ html:not([data-user-level]) [data-for-mode="3"],
 [data-user-level="2"] [data-for-mode="2"] {
   display: revert;
 }
+/* Aviso de nível: only when the page's level is above the reader's Modo. */
+.level-notice {
+  display: none;
+}
+[data-user-level="1"] .level-notice[data-notice-level="2"],
+[data-user-level="1"] .level-notice[data-notice-level="3"],
+[data-user-level="2"] .level-notice[data-notice-level="3"] {
+  display: block;
+}
 /* The first-visit Modo banner, gone once the reader picked or dismissed it. */
 [data-mode-chosen] .mode-banner {
   display: none;

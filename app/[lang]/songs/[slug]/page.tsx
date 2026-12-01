@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ListenLinks, recordingLabel } from "@/components/listen-links";
 import { SiteHeader } from "@/components/site-header";
+import { LevelNotice } from "@/components/level-notice";
 import { SongSuggestions } from "@/components/song-suggestions";
 import { getAllSongs, getSongBySlug } from "@/lib/songs";
 import { SONG_SUGGESTIONS } from "@/lib/song-suggestions";
@@ -82,6 +83,7 @@ export default async function SongPage({
     <>
       <SiteHeader lang={lang} />
       <main className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <LevelNotice level={fm.level} />
         <header className="mb-8">
           <h1 className="font-display text-4xl leading-tight sm:text-5xl">
             {fm.title}
