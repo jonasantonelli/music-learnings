@@ -48,7 +48,7 @@ import {
   type ParsedLick,
   type TimedChord,
 } from "@/lib/licks/notation";
-import { LickPlayer, type PlaySequence, type Position } from "@/lib/licks/player";
+import { LickPlayer, PLAY_EVENT, type PlaySequence, type Position } from "@/lib/licks/player";
 import { SAMPLES_CREDIT } from "@/lib/licks/instruments";
 import type { LickDefinition } from "@/lib/licks/catalog";
 import { FAVORITES_KEY, LEARNED_KEY } from "@/lib/licks/storage";
@@ -283,8 +283,6 @@ function toSequence(a: Arrangement): PlaySequence {
   };
 }
 
-/** Fired when a player starts, so every other player on the page stops. */
-const PLAY_EVENT = "lick-practice:play";
 
 /**
  * `embedded`: the compact version used inside lessons (<LickEmbed>) — no

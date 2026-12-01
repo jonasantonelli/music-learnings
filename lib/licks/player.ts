@@ -25,7 +25,20 @@ export type PlayNote = {
 };
 
 /** A chord span: the voicing to comp with and the bass root (sounding MIDI). */
-export type PlayChord = { start: number; beats: number; voicing: number[]; bass: number | null };
+/** A comping attack: when (in beats from the chord's start, may be negative to anticipate) and how long. */
+export type CompHit = { beat: number; beats: number };
+
+export type PlayChord = {
+  start: number;
+  beats: number;
+  voicing: number[];
+  bass: number | null;
+  /** Comping rhythm for this chord; without it, the Charleston (or one hit). */
+  rhythm?: { chord: CompHit[]; bass: CompHit[] };
+};
+
+/** Fired when any player starts, so every other player on the page stops. */
+export const PLAY_EVENT = "lick-practice:play";
 
 export type PlaySequence = { notes: PlayNote[]; chords: PlayChord[]; beats: number };
 
@@ -454,8 +467,17 @@ export class LickPlayer {
   private comp(chord: PlayChord): Planned[] {
     const piano = this.piano!;
     const events: Planned[] = [];
-    const hit = (beat: number, beats: number, sound: (time: number, seconds: number) => Stop) =>
+    const hit = (beat: number, beats: number, sound: (time: number, seconds: number) => Stop) => {
+      // An anticipation before the very first beat has nothing to lean on.
+      if (chord.start + beat < 0) return;
       events.push({ beat: chord.start + beat, kind: "comp", time: 0, play: (time, b) => sound(time, beats * b) });
+    };
+    if (chord.rhythm) {
+      const { voicing, bass } = chord;
+      if (bass !== null) for (const h of chord.rhythm.bass) hit(h.beat, h.beats, (t, s) => playBass(piano, t, bass, s));
+      if (voicing.length > 0) for (const h of chord.rhythm.chord) hit(h.beat, h.beats, (t, s) => playChord(piano, t, voicing, s));
+      return events;
+    }
     if (chord.bass !== null) {
       const bass = chord.bass;
       hit(0, Math.min(chord.beats, 2) * 0.95, (t, s) => playBass(piano, t, bass, s));
