@@ -47,7 +47,7 @@ import { defineMessages } from "@/lib/i18n";
 import { useLocalizedHref, useMessages } from "@/components/locale-provider";
 import { NoteText } from "@/components/note-text";
 import { LevelDots, modeMessages } from "@/components/mode-selector";
-import { BLOCK_ART, HeroArt, IconTile, JournalArt, KIND_ART, StepArt, TestArt, moduleIcon } from "@/components/path-art";
+import { BLOCK_ART, IconTile, KIND_ART, STEP_ART, moduleIcon } from "@/components/path-icons";
 
 type Copy = {
   level: string;
@@ -441,24 +441,17 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
 
   return (
     <div ref={top} className="mt-8 scroll-mt-24 space-y-10">
-      <div>
-        <div className="overflow-hidden rounded-card">
-          <HeroArt />
-        </div>
-        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
-          {t.steps.map((step, i) => (
-            <li key={i} className="flex items-center gap-3 rounded-card border border-border bg-card p-4 text-sm sm:flex-col sm:items-start">
-              <span className="w-28 shrink-0 sm:w-full">
-                <StepArt step={i} />
-              </span>
-              <span>
-                <span className="mr-1.5 font-mono text-muted-foreground">{i + 1}.</span>
-                {step}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {t.steps.map((step, i) => (
+          <li key={i} className="flex items-start gap-3 rounded-card border border-border bg-card p-4 text-sm">
+            <IconTile {...STEP_ART[i]} />
+            <span>
+              <span className="mr-1.5 font-mono text-muted-foreground">{i + 1}.</span>
+              {step}
+            </span>
+          </li>
+        ))}
+      </ol>
 
       <section>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.level}>
@@ -686,19 +679,14 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
       </section>
 
       <section className="rounded-card border border-border bg-card p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0 flex-1 basis-60">
-            <h2 className="flex items-center gap-3 font-display text-2xl">
-              <IconTile icon={Flag} tone="peach" />
-              {t.test}
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">{t.testHelp}</p>
-            <p aria-live="polite" className="mt-2 font-mono text-xs text-muted-foreground">
-              {t.testCount(testsDone, test.length)}
-            </p>
-          </div>
-          <TestArt done={testsDone} total={test.length} />
-        </div>
+        <h2 className="flex items-center gap-3 font-display text-2xl">
+          <IconTile icon={Flag} tone="peach" />
+          {t.test}
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t.testHelp}</p>
+        <p aria-live="polite" className="mt-2 font-mono text-xs text-muted-foreground">
+          {t.testCount(testsDone, test.length)}
+        </p>
         <ul className="mt-4 space-y-3">
           {test.map((text, i) => (
             <li key={i}>
@@ -753,10 +741,7 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
           </div>
         )}
         {entries.length === 0 ? (
-          <div className="mt-5 flex flex-col items-center gap-2 text-center">
-            <JournalArt />
-            <p className="text-sm text-muted-foreground">{t.journalEmpty}</p>
-          </div>
+          <p className="mt-3 text-sm text-muted-foreground">{t.journalEmpty}</p>
         ) : (
           <ul className="mt-3 divide-y divide-border">
             {entries.slice(0, 10).map((e, i) => (
