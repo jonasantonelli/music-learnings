@@ -1,5 +1,6 @@
 import type { MDXComponents } from "mdx/types";
 import { ArpeggioExplorer } from "@/components/mdx/arpeggio-explorer";
+import { StaffNotes } from "@/components/mdx/staff-notes";
 import { NoteCards } from "@/components/mdx/note-cards";
 import { RhythmReader } from "@/components/mdx/rhythm-reader";
 import { MelodyReader } from "@/components/mdx/melody-reader";
@@ -37,6 +38,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     MelodyReader,
     RhythmReader,
     NoteCards,
+    StaffNotes,
     CompingPlayer,
     Level,
     LickEmbed,

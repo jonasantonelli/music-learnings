@@ -42,7 +42,7 @@ export function ReadingStaff({ abc, label, big = false }: { abc: string; label: 
   // White paper in both themes, like the lick staff.
   return (
     <div className="lick-paper flex min-h-36 items-center justify-center rounded-card px-3 py-2">
-      <div ref={ref} className={big ? "w-44 [&_svg]:mx-auto" : "w-full"} />
+      <div ref={ref} className={big ? "w-44 [&_svg]:mx-auto" : "w-full [&_.abcjs-lyric]:[font-family:inherit]"} />
     </div>
   );
 }
