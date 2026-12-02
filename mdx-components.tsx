@@ -1,5 +1,8 @@
 import type { MDXComponents } from "mdx/types";
 import { ArpeggioExplorer } from "@/components/mdx/arpeggio-explorer";
+import { NoteCards } from "@/components/mdx/note-cards";
+import { RhythmReader } from "@/components/mdx/rhythm-reader";
+import { MelodyReader } from "@/components/mdx/melody-reader";
 import { Fretboard } from "@/components/mdx/fretboard";
 import { CompingPlayer } from "@/components/mdx/comping-player";
 import { Level } from "@/components/mdx/level-block";
@@ -31,6 +34,9 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     ArpeggioExplorer,
     Fretboard,
+    MelodyReader,
+    RhythmReader,
+    NoteCards,
     CompingPlayer,
     Level,
     LickEmbed,
