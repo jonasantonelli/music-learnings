@@ -151,15 +151,15 @@ export function SiteSearch({ items }: { items: SearchItem[] }) {
         className={cn(
           "inline-flex h-9 shrink-0 items-center gap-2 rounded-control border border-border bg-background text-sm text-muted-foreground transition-colors hover:border-accent-7 hover:text-foreground",
           // Studio: a wide field with a ⌘K hint. Nocturne: a round icon button.
-          "w-9 justify-center lg:w-60 lg:justify-start lg:pl-3 lg:pr-2",
-          "dark:bg-card dark:text-foreground dark:lg:w-9 dark:lg:justify-center dark:lg:px-0",
+          "w-9 justify-center min-[1400px]:w-60 min-[1400px]:justify-start min-[1400px]:pl-3 min-[1400px]:pr-2",
+          "dark:bg-card dark:text-foreground dark:min-[1400px]:w-9 dark:min-[1400px]:justify-center dark:min-[1400px]:px-0",
         )}
       >
         <Search className="h-3.5 w-3.5 shrink-0 dark:h-4 dark:w-4" />
-        <span className="hidden flex-1 text-left text-[13px] lg:inline dark:lg:hidden">
+        <span className="hidden flex-1 text-left text-[13px] min-[1400px]:inline dark:min-[1400px]:hidden">
           {t.button}
         </span>
-        <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] leading-none lg:inline dark:lg:hidden">
+        <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] leading-none min-[1400px]:inline dark:min-[1400px]:hidden">
           ⌘K
         </kbd>
       </button>

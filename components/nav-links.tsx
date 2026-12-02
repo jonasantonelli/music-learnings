@@ -7,13 +7,14 @@ import { defineMessages } from "@/lib/i18n";
 import { useLocalizedHref, useMessages } from "@/components/locale-provider";
 
 const messages = defineMessages({
-  en: { lessons: "Lessons", songs: "Songs", licks: "Licks", practice: "Practice", chordId: "Chord ID", chordIdShort: "Chord ID" },
-  pt: { lessons: "Lições", songs: "Músicas", licks: "Licks", practice: "Prática", chordId: "Identificar acorde", chordIdShort: "Acordes" },
-  es: { lessons: "Lecciones", songs: "Canciones", licks: "Licks", practice: "Práctica", chordId: "Identificar acorde", chordIdShort: "Acordes" },
+  en: { path: "Path", lessons: "Lessons", songs: "Songs", licks: "Licks", practice: "Practice", chordId: "Chord ID", chordIdShort: "Chord ID" },
+  pt: { path: "Trilha", lessons: "Lições", songs: "Músicas", licks: "Licks", practice: "Prática", chordId: "Identificar acorde", chordIdShort: "Acordes" },
+  es: { path: "Ruta", lessons: "Lecciones", songs: "Canciones", licks: "Licks", practice: "Práctica", chordId: "Identificar acorde", chordIdShort: "Acordes" },
 });
 
 // `short` is shown below sm, where the links share one phone-width row.
 const links = [
+  { path: "/path", key: "path" },
   { path: "/lessons", key: "lessons" },
   { path: "/songs", key: "songs" },
   { path: "/licks", key: "licks" },
@@ -39,8 +40,8 @@ export function NavLinks() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              // Below md the links share the full-width row equally.
-              "flex-1 whitespace-nowrap rounded-control px-1.5 py-1.5 text-center text-sm transition-colors sm:px-3 md:flex-none dark:sm:px-3.5",
+              // Below xl the links share the full-width row equally.
+              "flex-1 whitespace-nowrap rounded-control px-1 py-1.5 text-center text-[13px] transition-colors sm:px-3 sm:text-sm xl:flex-none dark:sm:px-3.5",
               active
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:text-foreground",
