@@ -20,13 +20,13 @@ export function SiteHeader({ lang }: { lang: Locale }) {
   return (
     <>
     <header className="sticky top-0 z-10 border-b border-border bg-card/80 backdrop-blur dark:bg-background/80">
-      {/* md+: logo · centered nav · search + theme on one row, the outer
+      {/* xl+: logo · centered nav · search + theme on one row, the outer
           columns sharing the leftover width so the nav sits in the true
-          center. Below md the nav drops to its own full-width row. */}
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:px-6 md:h-16 md:grid-cols-[1fr_auto_1fr] md:px-8 dark:md:h-[68px]">
+          center. Below xl the nav drops to its own full-width row. */}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 sm:px-6 md:px-8 xl:h-16 xl:grid-cols-[1fr_auto_1fr] dark:xl:h-[68px]">
         <Link
           href={localizeHref(lang, "/")}
-          className="flex h-14 items-center gap-2.5 justify-self-start font-display text-[15px] md:h-auto dark:text-[17px]"
+          className="flex h-14 items-center gap-2.5 justify-self-start font-display text-[15px] xl:h-auto dark:text-[17px]"
         >
           <span
             aria-hidden
@@ -34,14 +34,14 @@ export function SiteHeader({ lang }: { lang: Locale }) {
           >
             <Music className="h-3.5 w-3.5" strokeWidth={2.5} />
           </span>
-          <span className="whitespace-nowrap max-[359px]:sr-only md:hidden lg:inline">
+          <span className="whitespace-nowrap max-[429px]:sr-only">
             Music Learnings
           </span>
         </Link>
 
         <nav
           aria-label={messages[lang].main}
-          className="col-span-2 row-start-2 mb-2 flex items-center gap-0.5 rounded-control p-1 md:col-span-1 md:col-start-2 md:row-start-1 md:mb-0 md:justify-self-center dark:border dark:border-border dark:bg-card"
+          className="col-span-2 row-start-2 mb-2 flex items-center gap-0.5 rounded-control p-1 overflow-x-auto xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mb-0 xl:justify-self-center dark:border dark:border-border dark:bg-card"
         >
           <NavLinks />
         </nav>
