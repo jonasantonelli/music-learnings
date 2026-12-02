@@ -79,6 +79,8 @@ const messages = defineMessages<{
       "7:bV-7": "Tritone substitution",
       "7:II-triad": "Lydian dominant upper structure",
       "7:bVI-triad": "Altered — ♭13 and ♯9",
+      "7:bV-triad": "Tritone triad — ♭9 and ♯11",
+      "7:VI-triad": "Half-whole diminished — 13 and ♭9",
     },
   },
   pt: {
@@ -113,6 +115,8 @@ const messages = defineMessages<{
       "7:bV-7": "Substituição de trítono",
       "7:II-triad": "Estrutura superior lídio ♭7",
       "7:bVI-triad": "Alterado — ♭13 e ♯9",
+      "7:bV-triad": "Tríade do trítono — ♭9 e ♯11",
+      "7:VI-triad": "Diminuta semitom-tom — 13 e ♭9",
     },
   },
   es: {
@@ -147,12 +151,18 @@ const messages = defineMessages<{
       "7:bV-7": "Sustitución tritonal",
       "7:II-triad": "Estructura superior lidio ♭7",
       "7:bVI-triad": "Alterado — ♭13 y ♯9",
+      "7:bV-triad": "Tríada del tritono — ♭9 y ♯11",
+      "7:VI-triad": "Disminuida semitono-tono — 13 y ♭9",
     },
   },
 });
 
 type SuperimpositionExplorerProps = {
   base?: BaseQuality;
+  /** Base qualities offered; with one, the chord picker is hidden. */
+  bases?: BaseQuality[];
+  /** Option ids offered (in this order), e.g. only the upper-structure triads. */
+  only?: string[];
 };
 
 type LabelMode = "chord" | "arpeggio" | "notes";
@@ -214,8 +224,15 @@ function buildMarkers(
 }
 
 export function SuperimpositionExplorer({
-  base: initialBase = "maj7",
+  bases,
+  only,
+  base: initialBase = bases?.[0] ?? "maj7",
 }: SuperimpositionExplorerProps) {
+  const optionsFor = (b: BaseQuality) =>
+    only
+      ? only.flatMap((id) => SUPERIMPOSITIONS[b].filter((o) => o.id === id))
+      : SUPERIMPOSITIONS[b];
+  const baseOptions = bases ? BASE_OPTIONS.filter((o) => bases.includes(o.value)) : BASE_OPTIONS;
   const t = useMessages(messages);
   // The root follows the shared practice note, so every explorer on the page
   // stays in the same key; the local copy covers blocked storage.
@@ -228,13 +245,13 @@ export function SuperimpositionExplorer({
     setPracticeNote(n);
   };
   const [base, setBaseLocal] = useState<BaseQuality>(initialBase);
-  const [optionId, setOptionId] = useState(SUPERIMPOSITIONS[initialBase][0].id);
+  const [optionId, setOptionId] = useState(optionsFor(initialBase)[0].id);
   const [labelMode, setLabelMode] = useState<LabelMode>("chord");
   const [view, setView] = useState<ViewMode>("full");
 
   const setBase = (b: BaseQuality) => {
     setBaseLocal(b);
-    setOptionId(SUPERIMPOSITIONS[b][0].id);
+    setOptionId(optionsFor(b)[0].id);
   };
 
   const optionLabel = (o: Superimposition) =>
@@ -266,16 +283,18 @@ export function SuperimpositionExplorer({
           onChange={setRoot}
         />
 
-        <SegmentedControl
-          label={t.chord}
-          options={BASE_OPTIONS}
-          value={base}
-          onChange={(v) => setBase(v as BaseQuality)}
-        />
+        {baseOptions.length > 1 && (
+          <SegmentedControl
+            label={t.chord}
+            options={baseOptions}
+            value={base}
+            onChange={(v) => setBase(v as BaseQuality)}
+          />
+        )}
 
         <ChipGroup
           label={t.playOver}
-          options={SUPERIMPOSITIONS[base].map((o) => ({ label: optionLabel(o), value: o.id }))}
+          options={optionsFor(base).map((o) => ({ label: optionLabel(o), value: o.id }))}
           value={s.id}
           onChange={setOptionId}
         />

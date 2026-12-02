@@ -417,6 +417,24 @@ type VoiceCandidate = {
   si: number;
 };
 
+/**
+ * Drop 3: the close voicing with its third voice from the top dropped an
+ * octave. Voices bottom→top as close-stack slots (0 = R, 1 = 3, 2 = 5, 3 = 7);
+ * the inversion is named after the slot in the bass.
+ */
+export const DROP3_VOICES: readonly (readonly number[])[] = [
+  [0, 3, 1, 2], // Root position: R 7 3 5
+  [1, 0, 2, 3], // 1st inversion: 3 R 5 7
+  [2, 1, 3, 0], // 2nd inversion: 5 3 7 R
+  [3, 2, 0, 1], // 3rd inversion: 7 5 R 3
+];
+
+/** Drop 3 string sets: the bass a string below the other three voices. */
+export const DROP3_STRING_SETS = [
+  { label: "6-4-3-2", indices: [0, 2, 3, 4] },
+  { label: "5-3-2-1", indices: [1, 3, 4, 5] },
+];
+
 export function computeDrop2Voicing(
   root: number,
   quality: ChordQuality,
@@ -424,14 +442,34 @@ export function computeDrop2Voicing(
   stringSetIndex: number,
   colorId?: string,
 ): Voicing {
+  return computeDropVoicing(root, quality, inversionIndex, STRING_SETS[stringSetIndex].indices, DROP2_VOICES, colorId);
+}
+
+export function computeDrop3Voicing(
+  root: number,
+  quality: ChordQuality,
+  inversionIndex: number,
+  stringSetIndex: number,
+): Voicing {
+  return computeDropVoicing(root, quality, inversionIndex, DROP3_STRING_SETS[stringSetIndex].indices, DROP3_VOICES);
+}
+
+/** A four-voice drop voicing: `voicesTable` orders the close-stack slots per inversion, bottom→top on `strings`. */
+function computeDropVoicing(
+  root: number,
+  quality: ChordQuality,
+  inversionIndex: number,
+  strings: readonly number[],
+  voicesTable: readonly (readonly number[])[],
+  colorId?: string,
+): Voicing {
   const { intervals: formula, labels: toneLabels } = resolveChordTones(quality, colorId);
-  // DROP2_VOICES indexes positions in the close stack. A tension can move a
+  // The voices table indexes positions in the close stack. A tension can move a
   // slot within that stack (a 9 replacing the 5th sits between R and 3), so
   // order the slots by pitch class first; the inversion stays named after the
   // slot in the bass (slot 2 in the bass = "2nd inversion", whatever fills it).
   const closeOrder = [0, 1, 2, 3].sort((a, b) => (formula[a] % 12) - (formula[b] % 12));
-  const voices = DROP2_VOICES[closeOrder.indexOf(inversionIndex)].map((pos) => closeOrder[pos]);
-  const stringSet = STRING_SETS[stringSetIndex];
+  const voices = voicesTable[closeOrder.indexOf(inversionIndex)].map((pos) => closeOrder[pos]);
 
   // Build candidate frets for each voice (no open strings, max fret 19)
   const candidates: VoiceCandidate[][] = [];
@@ -439,7 +477,7 @@ export function computeDrop2Voicing(
     const toneIdx = voices[i];
     const interval = formula[toneIdx];
     const pc = (root + interval) % 12;
-    const si = stringSet.indices[i];
+    const si = strings[i];
     const open = STRING_MIDI[si];
 
     let baseFret = ((pc - (open % 12)) + 12) % 12;

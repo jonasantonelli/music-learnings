@@ -63,6 +63,10 @@ export const SUPERIMPOSITIONS: Record<BaseQuality, Superimposition[]> = {
     { id: "bV-7", interval: 6, quality: "7", degree: "♭V7", result: "7(♭9♯11)", labels: { 6: "♭5" } },
     { id: "II-triad", interval: 2, quality: "major", degree: "II", result: "13(♯11)" },
     { id: "bVI-triad", interval: 8, quality: "major", degree: "♭VI", result: "7alt", spellAs: { 3: "♭3" } },
+    // Upper-structure triads (lesson: Upper Structure Triads). ♭V is spelled
+    // as G♭ over C7 (G♭ B♭ D♭), VI keeps its own C♯ (A C♯ E).
+    { id: "bV-triad", interval: 6, quality: "major", degree: "♭V", result: "7(♭9♯11)", spellAs: { 6: "♭5" } },
+    { id: "VI-triad", interval: 9, quality: "major", degree: "VI", result: "13(♭9)", spellAs: { 1: "♯1" } },
   ],
 };
 

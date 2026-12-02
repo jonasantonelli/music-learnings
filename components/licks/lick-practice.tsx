@@ -48,7 +48,7 @@ import {
   type ParsedLick,
   type TimedChord,
 } from "@/lib/licks/notation";
-import { LickPlayer, type PlaySequence, type Position } from "@/lib/licks/player";
+import { LickPlayer, PLAY_EVENT, type PlaySequence, type Position } from "@/lib/licks/player";
 import { SAMPLES_CREDIT } from "@/lib/licks/instruments";
 import type { LickDefinition } from "@/lib/licks/catalog";
 import { FAVORITES_KEY, LEARNED_KEY } from "@/lib/licks/storage";
@@ -283,8 +283,17 @@ function toSequence(a: Arrangement): PlaySequence {
   };
 }
 
-export function LickPractice({ lick }: { lick: LickDefinition }) {
+
+/**
+ * `embedded`: the compact version used inside lessons (<LickEmbed>) — no
+ * page-wide keyboard shortcuts (several players share a page), no options
+ * row and no favorite/learned toggles.
+ */
+export function LickPractice({ lick, embedded = false }: { lick: LickDefinition; embedded?: boolean }) {
   const t = useMessages(messages);
+  const playerId = React.useId();
+  // Shortcut hints only where the shortcuts work (not in embedded players).
+  const keyHint = (key: string) => (embedded ? "" : ` (${key})`);
   const [prefs, setPrefs] = useStoredState<Prefs>("lick-practice-prefs-v2", DEFAULT_PREFS);
   const update = (patch: Partial<Prefs>) => setPrefs({ ...DEFAULT_PREFS, ...prefs, ...patch });
   const p = { ...DEFAULT_PREFS, ...prefs };
@@ -407,8 +416,9 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
         from,
       );
       setPlaying(true);
+      window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: playerId }));
     },
-    [arrangementFor, pcForPass],
+    [arrangementFor, pcForPass, playerId],
   );
 
   /** Stops at once and remembers the spot, so Play continues from there. */
@@ -492,7 +502,18 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
   // button focused, so it never re-presses that button), Esc stops, arrows
   // step through notes, +/- change the tempo. Text fields and open
   // dropdowns keep their own keys.
+  // Only one player sounds at a time: another one starting stops this one.
   React.useEffect(() => {
+    const onOtherPlay = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== playerId) stop();
+    };
+    window.addEventListener(PLAY_EVENT, onOtherPlay);
+    return () => window.removeEventListener(PLAY_EVENT, onOtherPlay);
+  }, [playerId, stop]);
+
+  React.useEffect(() => {
+    // Embedded players share the page: page-wide keys would drive them all.
+    if (embedded) return;
     let spaceTaken = false;
     const ownsKeys = (el: Element) =>
       el.closest(
@@ -542,7 +563,7 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [toggle, stop, step, setTempo, p.bpm]);
+  }, [toggle, stop, step, setTempo, p.bpm, embedded]);
 
   // --- Fretboard markers ---------------------------------------------------
   const soundingOrder = React.useMemo(() => {
@@ -613,8 +634,8 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
             type="button"
             onClick={toggle}
             aria-busy={loading}
-            aria-label={`${loading ? t.loadingPiano : playing ? t.pause : t.play} (${t.keys_.space})`}
-            title={`${playing ? t.pause : t.play} (${t.keys_.space})`}
+            aria-label={`${loading ? t.loadingPiano : playing ? t.pause : t.play}${keyHint(t.keys_.space)}`}
+            title={`${playing ? t.pause : t.play}${keyHint(t.keys_.space)}`}
             className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-9 text-accent-contrast shadow-sm transition-[background-color,transform] hover:bg-accent-10 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-4"
           >
             {loading ? (
@@ -629,8 +650,8 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
             type="button"
             onClick={stop}
             disabled={!playing && !resumeAt && active === null}
-            aria-label={`${t.stopHint} (${t.keys_.esc})`}
-            title={`${t.stopHint} (${t.keys_.esc})`}
+            aria-label={`${t.stopHint}${keyHint(t.keys_.esc)}`}
+            title={`${t.stopHint}${keyHint(t.keys_.esc)}`}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-card-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-accent-4 disabled:opacity-40"
           >
             <Square className="h-3.5 w-3.5" fill="currentColor" strokeWidth={0} />
@@ -653,7 +674,7 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
             <button
               type="button"
               onClick={() => setTempo(p.bpm - 5)}
-              aria-label={`${t.slower} (−)`}
+              aria-label={`${t.slower}${keyHint("−")}`}
               className={ROUND_BUTTON}
             >
               <Minus className="h-3.5 w-3.5" />
@@ -665,7 +686,7 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
             <button
               type="button"
               onClick={() => setTempo(p.bpm + 5)}
-              aria-label={`${t.faster} (+)`}
+              aria-label={`${t.faster}${keyHint("+")}`}
               className={ROUND_BUTTON}
             >
               <Plus className="h-3.5 w-3.5" />
@@ -726,7 +747,7 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
           />
         </Field>
 
-        <div className="flex items-center gap-1.5 sm:ml-auto">
+        <div className={cn("flex items-center gap-1.5 sm:ml-auto", embedded && "hidden")}>
           <StatusToggle
             on={favorites.includes(lick.slug)}
             onClick={() => toggleIn(favorites, setFavorites)}
@@ -743,7 +764,12 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
       </div>
 
       {/* Options */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border pt-4">
+      <div
+        className={cn(
+          "mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border pt-4",
+          embedded && "hidden",
+        )}
+      >
         <div className="flex divide-x divide-border overflow-hidden rounded-control border border-border">
           <Toggle on={p.loop} icon={Repeat} label={t.loop} onClick={() => update({ loop: !p.loop })} />
           <Toggle on={p.countIn} icon={Timer} label={t.countIn} onClick={() => update({ countIn: !p.countIn })} />
@@ -832,7 +858,12 @@ export function LickPractice({ lick }: { lick: LickDefinition }) {
       </div>
 
       {/* Keyboard shortcuts (not shown on touch-size screens). */}
-      <p className="mt-3 hidden flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground sm:flex">
+      <p
+        className={cn(
+          "mt-3 hidden flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground",
+          !embedded && "sm:flex",
+        )}
+      >
         <span>
           <Kbd>{t.keys_.space}</Kbd> {t.shortcuts.play}
         </span>

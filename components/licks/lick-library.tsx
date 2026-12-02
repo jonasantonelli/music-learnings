@@ -44,6 +44,7 @@ const messages = defineMessages({
     toLearn: "Not learned yet",
     any: "Any",
     common: "Common bebop vocabulary",
+    exercise: "Study exercise",
     inStyleOf: (a: string) => `In the style of ${a}`,
     results: (n: number) => `${n} lick${n === 1 ? "" : "s"}`,
     clear: "Clear filters",
@@ -65,6 +66,7 @@ const messages = defineMessages({
     toLearn: "Ainda não aprendidos",
     any: "Qualquer",
     common: "Vocabulário bebop comum",
+    exercise: "Exercício de estudo",
     inStyleOf: (a: string) => `No estilo de ${a}`,
     results: (n: number) => `${n} lick${n === 1 ? "" : "s"}`,
     clear: "Limpar filtros",
@@ -86,6 +88,7 @@ const messages = defineMessages({
     toLearn: "Aún no aprendidos",
     any: "Cualquiera",
     common: "Vocabulario bebop común",
+    exercise: "Ejercicio de estudio",
     inStyleOf: (a: string) => `Al estilo de ${a}`,
     results: (n: number) => `${n} lick${n === 1 ? "" : "s"}`,
     clear: "Borrar filtros",
@@ -100,6 +103,7 @@ export type LickCard = {
   title: string;
   description: string;
   artist?: string;
+  exercise?: boolean;
   keyName: string;
   progression: Progression;
   style: Style;
@@ -151,7 +155,7 @@ export function LickLibrary({ licks }: { licks: LickCard[] }) {
             [
               l.title,
               l.description,
-              l.artist ?? t.common,
+              l.artist ?? (l.exercise ? t.exercise : t.common),
               progressionLabel(l.progression, lang),
               styleLabel(l.style, lang),
               ...l.techniques.map((x) => techniqueLabel(x, lang)),
@@ -160,7 +164,7 @@ export function LickLibrary({ licks }: { licks: LickCard[] }) {
           ),
         ]),
       ),
-    [licks, lang, t.common],
+    [licks, lang, t.common, t.exercise],
   );
 
   const filtered = licks.filter((l) => {
@@ -256,7 +260,7 @@ export function LickLibrary({ licks }: { licks: LickCard[] }) {
               </div>
             </div>
             <div className="mt-0.5 text-sm text-muted-foreground">
-              {l.artist ? t.inStyleOf(l.artist) : t.common}
+              {l.artist ? t.inStyleOf(l.artist) : l.exercise ? t.exercise : t.common}
             </div>
             <div className="mt-3 font-mono text-xs text-foreground">
               {l.chords.map((bar, i) => (

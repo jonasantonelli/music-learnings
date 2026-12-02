@@ -14,6 +14,8 @@ export type LickDefinition = {
   title: Record<Locale, string>;
   description: Record<Locale, string>;
   artist?: string;
+  /** A study exercise written for a lesson (guide tones, enclosures…) rather than a lick in a player's style. */
+  exercise?: boolean;
   key: string;
   progression: Progression;
   style: Style;
@@ -390,5 +392,205 @@ export const LICKS: LickDefinition[] = [
     level: 1,
     chords: ["F7", "Bb7"],
     notes: "r/8 C5/8 Eb5/8 E5/8 F5/8 Ab5/8 F5/8 C5/8 | D5/4 C5/8 Bb4/8 Ab4/8 F4/8 D4/4",
+  },
+
+  // Guide-tone exercises (lesson: Guide Tones). Only 3rds and 7ths; each
+  // chord's 7th steps to the next chord's 3rd, its 3rd holds as the next 7th.
+  {
+    slug: "guide-tones-major-ii-v-i",
+    title: {
+      en: "Guide tones: major ii–V–I",
+      pt: "Notas-guia: ii–V–I maior",
+      es: "Notas guía: ii–V–I mayor",
+    },
+    description: {
+      en: "The 3rd and 7th of each chord in half notes. Dm7's C falls to B (3rd of G7), G7's F falls to E (3rd of Cmaj7).",
+      pt: "A 3ª e a 7ª de cada acorde em mínimas. O Dó do Dm7 desce para o Si (3ª do G7), o Fá do G7 desce para o Mi (3ª do Cmaj7).",
+      es: "La 3.ª y la 7.ª de cada acorde en blancas. El Do de Dm7 baja a Si (3.ª de G7), el Fa de G7 baja a Mi (3.ª de Cmaj7).",
+    },
+    exercise: true,
+    key: "C",
+    progression: "major-ii-v-i",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["Dm7", "G7", "Cmaj7", "Cmaj7"],
+    notes: "F4/2 C5/2 | B4/2 F4/2 | E4/2 B4/2 | E4/1",
+  },
+  {
+    slug: "guide-tones-minor-ii-v-i",
+    title: {
+      en: "Guide tones: minor ii–V–i",
+      pt: "Notas-guia: ii–V–i menor",
+      es: "Notas guía: ii–V–i menor",
+    },
+    description: {
+      en: "Same motion in minor: Dm7♭5's C falls to B, G7's F falls to E♭, the minor 3rd of Cm7.",
+      pt: "O mesmo movimento no menor: o Dó do Dm7♭5 desce para o Si, o Fá do G7 desce para o Mi♭, a 3ª menor do Cm7.",
+      es: "El mismo movimiento en menor: el Do de Dm7♭5 baja a Si, el Fa de G7 baja a Mi♭, la 3.ª menor de Cm7.",
+    },
+    exercise: true,
+    key: "Cm",
+    progression: "minor-ii-v-i",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["Dm7b5", "G7", "Cm7", "Cm7"],
+    notes: "F4/2 C5/2 | B4/2 F4/2 | Eb4/2 Bb4/2 | Eb4/1",
+  },
+  {
+    slug: "guide-tones-autumn-leaves",
+    title: {
+      en: "Guide tones: Autumn Leaves (A section)",
+      pt: "Notas-guia: Autumn Leaves (seção A)",
+      es: "Notas guía: Autumn Leaves (sección A)",
+    },
+    description: {
+      en: "3rds and 7ths through the major ii–V–I to B♭ and the minor ii–V–i to G minor, moving by step from chord to chord.",
+      pt: "3ªs e 7ªs pelo ii–V–I maior para Si♭ e pelo ii–V–i menor para Sol menor, andando por grau conjunto de acorde em acorde.",
+      es: "3.ªs y 7.ªs por el ii–V–I mayor a Si♭ y el ii–V–i menor a Sol menor, moviéndose por grado conjunto de acorde en acorde.",
+    },
+    exercise: true,
+    key: "Gm",
+    progression: "minor-ii-v-i",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["Cm7", "F7", "Bbmaj7", "Ebmaj7", "Am7b5", "D7", "Gm7", "Gm7"],
+    notes: "Eb4/2 Bb4/2 | A4/2 Eb4/2 | D4/2 A4/2 | G4/2 D5/2 | C5/2 G4/2 | F#4/2 C5/2 | Bb4/2 F4/2 | Bb4/1",
+  },
+  {
+    slug: "guide-tones-jazz-blues",
+    title: {
+      en: "Guide tones: jazz blues in F",
+      pt: "Notas-guia: jazz blues em Fá",
+      es: "Notas guía: jazz blues en Fa",
+    },
+    description: {
+      en: "A guide-tone line through all 12 bars of a jazz blues, one note per chord in the bars with two chords.",
+      pt: "Uma linha de notas-guia pelos 12 compassos de um jazz blues, uma nota por acorde nos compassos com dois acordes.",
+      es: "Una línea de notas guía por los 12 compases de un jazz blues, una nota por acorde en los compases con dos acordes.",
+    },
+    exercise: true,
+    key: "F",
+    progression: "blues",
+    style: "mainstream",
+    techniques: ["guide-tones"],
+    level: 2,
+    chords: ["F7", "Bb7", "F7", "Cm7 F7", "Bb7", "Bdim7", "F7", "D7", "Gm7", "C7", "F7 D7", "Gm7 C7"],
+    notes:
+      "A4/2 Eb4/2 | D4/2 Ab4/2 | A4/2 Eb4/2 | Eb4/2 Eb4/2 | D4/2 Ab4/2 | Ab4/2 D4/2 | Eb4/2 A4/2 | F#4/2 C5/2 | Bb4/2 F4/2 | E4/2 Bb4/2 | A4/2 C5/2 | Bb4/2 Bb4/2",
+  },
+
+  // Enclosure exercises (lesson: Enclosures). Every target lands on beat 1
+  // or 3 and is a chord tone; the notes before it surround it.
+  {
+    slug: "chromatic-approach-from-below",
+    title: {
+      en: "Chromatic approach from below",
+      pt: "Aproximação cromática por baixo",
+      es: "Aproximación cromática por abajo",
+    },
+    description: {
+      en: "Up the Cmaj7 arpeggio, each chord tone reached from a half step below on the off-beat before it.",
+      pt: "Subindo o arpejo de Cmaj7, cada nota do acorde alcançada pelo meio tom de baixo, no contratempo anterior.",
+      es: "Subiendo el arpegio de Cmaj7, cada nota del acorde alcanzada desde medio tono abajo, en el contratiempo anterior.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "v-i",
+    style: "bebop",
+    techniques: ["chromatic-approach"],
+    level: 2,
+    chords: ["Cmaj7", "Cmaj7", "Cmaj7"],
+    notes: "r/2 r/4 r/8 B3/8 | C4/4 r/8 D#4/8 E4/4 r/8 F#4/8 | G4/4 r/8 A#4/8 B4/2",
+  },
+  {
+    slug: "enclosure-scale-above-chromatic-below",
+    title: {
+      en: "Enclosure: scale above, chromatic below",
+      pt: "Enclosure: escala acima, cromática abaixo",
+      es: "Enclosure: escala arriba, cromática abajo",
+    },
+    description: {
+      en: "The classic bebop enclosure: the scale note above, the half step below, then the target — E, G and B of Cmaj7.",
+      pt: "O enclosure clássico do bebop: a nota da escala acima, o meio tom abaixo e então o alvo — Mi, Sol e Si do Cmaj7.",
+      es: "El enclosure clásico del bebop: la nota de la escala arriba, el medio tono abajo y luego el objetivo — Mi, Sol y Si de Cmaj7.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "v-i",
+    style: "bebop",
+    techniques: ["enclosure"],
+    level: 2,
+    chords: ["Cmaj7", "Cmaj7", "Cmaj7"],
+    notes: "r/2 r/4 F4/8 D#4/8 | E4/4 A4/8 F#4/8 G4/4 C5/8 A#4/8 | B4/1",
+  },
+  {
+    slug: "enclosure-thirds-ii-v-i",
+    title: {
+      en: "Enclosing the 3rds of a ii–V–I",
+      pt: "Cercando as 3ªs do ii–V–I",
+      es: "Rodeando las 3.ªs del ii–V–I",
+    },
+    description: {
+      en: "Each bar ends by surrounding the next chord's 3rd, which lands on beat 1: B for G7, E for Cmaj7.",
+      pt: "Cada compasso termina cercando a 3ª do próximo acorde, que cai no tempo 1: Si no G7, Mi no Cmaj7.",
+      es: "Cada compás termina rodeando la 3.ª del acorde siguiente, que cae en el tiempo 1: Si en G7, Mi en Cmaj7.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "major-ii-v-i",
+    style: "bebop",
+    techniques: ["enclosure", "guide-tones"],
+    level: 2,
+    chords: ["Dm7", "G7", "Cmaj7"],
+    notes: "F4/4 A4/4 D5/4 C5/8 A#4/8 | B4/4 D5/4 G5/4 F5/8 D#5/8 | E5/1",
+  },
+  {
+    slug: "enclosure-double-chromatic",
+    title: {
+      en: "Double chromatic enclosure",
+      pt: "Enclosure cromático duplo",
+      es: "Enclosure cromático doble",
+    },
+    description: {
+      en: "A half step above, a half step below, then the target — the root and 5th of Cmaj7, approached from outside the scale.",
+      pt: "Meio tom acima, meio tom abaixo e então o alvo — a fundamental e a 5ª do Cmaj7, alcançadas de fora da escala.",
+      es: "Medio tono arriba, medio tono abajo y luego el objetivo — la fundamental y la 5.ª de Cmaj7, alcanzadas desde fuera de la escala.",
+    },
+    exercise: true,
+    key: "C",
+    progression: "v-i",
+    style: "bebop",
+    techniques: ["enclosure", "chromatic-approach"],
+    level: 2,
+    chords: ["Cmaj7", "Cmaj7", "Cmaj7"],
+    notes: "r/2 r/4 Db4/8 B3/8 | C4/4 Ab4/8 F#4/8 G4/4 Db5/8 B4/8 | C5/1",
+  },
+
+  // Guide tones through Coltrane changes (lesson: Coltrane Changes). In
+  // major-third cycles the 7th→3rd rule doesn't apply; each chord takes the
+  // 3rd or 7th nearest the previous note.
+  {
+    slug: "guide-tones-giant-steps",
+    title: {
+      en: "Guide tones: Giant Steps (bars 1–8)",
+      pt: "Notas-guia: Giant Steps (compassos 1–8)",
+      es: "Notas guía: Giant Steps (compases 1–8)",
+    },
+    description: {
+      en: "A 3rd/7th line through the three key centers B, G and E♭, moving by half or whole step wherever it can.",
+      pt: "Uma linha de 3ªs e 7ªs pelos três centros tonais — Si, Sol e Mi♭ — andando por semitom ou tom sempre que dá.",
+      es: "Una línea de 3.ªs y 7.ªs por los tres centros tonales — Si, Sol y Mi♭ — moviéndose por semitono o tono siempre que puede.",
+    },
+    exercise: true,
+    key: "B",
+    progression: "major-ii-v-i",
+    style: "post-bop",
+    techniques: ["guide-tones"],
+    level: 3,
+    chords: ["Bmaj7 D7", "Gmaj7 Bb7", "Ebmaj7", "Am7 D7", "Gmaj7 Bb7", "Ebmaj7 F#7", "Bmaj7", "Fm7 Bb7"],
+    notes: "A#4/2 C5/2 | B4/2 Ab4/2 | G4/1 | G4/2 F#4/2 | F#4/2 Ab4/2 | G4/2 A#4/2 | A#4/1 | Ab4/2 Ab4/2",
   },
 ];
