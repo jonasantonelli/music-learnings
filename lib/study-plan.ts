@@ -7,8 +7,11 @@ import type { Level } from "./schema";
 
 export type Rating = "hard" | "ok" | "solid";
 
-/** What the reader did with one item. `box` is its review step, 0–5. */
-export type ItemProgress = { box: number; last: string; due: string };
+/**
+ * What the reader did with one item. `box` is its review step, 0–5; `rating`
+ * is the last answer and `before` the box it started that day with (null when new).
+ */
+export type ItemProgress = { box: number; last: string; due: string; rating?: Rating; before?: number | null };
 export type Progress = Record<string, ItemProgress>;
 
 /** Days until the next review, by box (spaced review, Leitner boxes). */
@@ -31,18 +34,23 @@ export function addDays(day: string, n: number): string {
 
 /**
  * Records one practice of an item. "hard" sends it back to tomorrow, "ok"
- * moves one box up, "solid" two. A second rating on the same day replaces the
- * day's result only downwards, so repeating an item today can't fast-forward it.
+ * moves one box up, "solid" two. Rating again on the same day replaces that
+ * day's answer, so it can be corrected but not fast-forwarded.
  */
 export function rate(prev: ItemProgress | undefined, rating: Rating, today: string): ItemProgress {
-  const box = prev?.box ?? 0;
-  let next: number;
-  if (rating === "hard") next = 0;
-  else if (prev?.last === today) next = box === 0 ? 1 : box;
+  const before = prev?.last === today ? (prev.before ?? null) : (prev?.box ?? null);
+  let box: number;
+  if (rating === "hard") box = 0;
   // The first day tops out at box 1: "learned" takes a second day.
-  else if (!prev) next = 1;
-  else next = Math.min(5, box + (rating === "solid" ? 2 : 1));
-  return { box: next, last: today, due: addDays(today, REVIEW_DAYS[next]) };
+  else if (before === null) box = 1;
+  else box = Math.min(5, before + (rating === "solid" ? 2 : 1));
+  const days = before === null && rating === "solid" ? 3 : REVIEW_DAYS[box];
+  return { box, last: today, due: addDays(today, days), rating, before };
+}
+
+/** The reader says they already know it: learned, with a first check in a few days. */
+export function markKnown(today: string): ItemProgress {
+  return { box: LEARNED_BOX, last: today, due: addDays(today, REVIEW_DAYS[LEARNED_BOX]), before: null };
 }
 
 export const isLearned = (p: ItemProgress | undefined) => (p?.box ?? 0) >= LEARNED_BOX;
@@ -112,14 +120,25 @@ export function buildSession(
   const technique = take(met, 1);
   if (technique.length === 0) technique.push(...take(all.filter((i) => i.technique), 1));
 
+  return retime({
+    day: today,
+    minutes,
+    blocks: [
+      { kind: "technique", minutes: 0, items: technique },
+      { kind: "review", minutes: 0, items: review },
+      { kind: "new", minutes: 0, items: newItems },
+      { kind: "music", minutes: 0, items: music },
+      { kind: "wrap", minutes: 0, items: [] },
+    ],
+  }, minutes);
+}
+
+/** The same session in another length: the items stay, only the minutes change. */
+export function retime<S extends Session>(session: S, minutes: number): S {
   const m = splitMinutes(minutes);
-  const blocks: SessionBlock[] = [
-    { kind: "technique", minutes: m.technique, items: technique },
-    { kind: "review", minutes: m.review, items: review },
-    { kind: "new", minutes: m.new, items: newItems },
-    { kind: "music", minutes: m.music, items: music },
-    { kind: "wrap", minutes: m.wrap, items: [] },
-  ];
+  const itemsOf = (kind: BlockKind) => session.blocks.find((b) => b.kind === kind)?.items ?? [];
+  const kinds: BlockKind[] = ["technique", "review", "new", "music", "wrap"];
+  const blocks = kinds.map((kind) => ({ kind, minutes: m[kind], items: itemsOf(kind) }));
   // Nothing to review (or nothing new): that time goes to the other one.
   const give = (from: number, to: number) => {
     if (blocks[from].items.length > 0 || blocks[to].items.length === 0) return;
@@ -131,7 +150,7 @@ export function buildSession(
   // Neither one: both go to the song.
   give(1, 3);
   give(2, 3);
-  return { day: today, minutes, blocks: blocks.filter((b) => b.minutes > 0) };
+  return { ...session, minutes, blocks: blocks.filter((b) => b.minutes > 0) };
 }
 
 /** Days in a row with practice, ending today or yesterday. */

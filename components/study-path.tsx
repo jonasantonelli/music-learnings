@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
-import { Check, ChevronDown, Flame } from "lucide-react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { ArrowRight, Check, ChevronDown, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MODES, useMode, type Mode } from "@/lib/mode";
 import { MODE_STORAGE_KEY } from "@/lib/mode-script";
@@ -14,8 +14,10 @@ import {
   currentModule,
   isLearned,
   localDay,
+  markKnown,
   moduleDone,
   rate,
+  retime,
   streak,
   type BlockKind,
   type Progress,
@@ -36,15 +38,25 @@ type Copy = {
   today: string;
   howLong: string;
   minutes: (n: number) => string;
-  start: string;
-  restart: string;
+  steps: string[];
+  noLevel: (name: string) => string;
+  sessionDone: (n: number, total: number) => string;
+  open: string;
+  how: string;
+  saved: Record<Rating, (day: string) => string>;
+  tomorrow: string;
+  onDay: (day: string) => string;
+  more: string;
+  know: (title: string) => string;
+  pathHelp: string;
+  status: { none: string; started: string; learned: string };
+  testCount: (n: number, total: number) => string;
   dayGoal: string;
   dayHint: string;
   blocks: Record<BlockKind, { name: string; how: string }>;
   spin: string;
   empty: string;
   ratings: Record<Rating, string>;
-  rateHelp: string;
   win: string;
   winHint: string;
   finish: string;
@@ -67,14 +79,25 @@ const messages = defineMessages<Copy>({
     level: "Level",
     learned: (n, total) => `${n} of ${total} learned`,
     streak: (n) => (n === 1 ? "1 day in a row" : `${n} days in a row`),
-    weekGoal: "My goal this week",
+    weekGoal: "My goal this week (optional)",
     weekHint: "e.g. play the blues form without looking",
     today: "Today's session",
     howLong: "How much time do you have?",
     minutes: (n) => `${n} min`,
-    start: "Build my session",
-    restart: "Build another",
-    dayGoal: "My goal for this session",
+    steps: ["Open the first item of today's session and play it.", "Come back and tap how it went: Hard, OK or Solid.", "At the end, finish the session. Tomorrow's will be ready for you."],
+    noLevel: (name) => `You haven't picked a level yet, so we start with ${name}. Tap another to change.`,
+    sessionDone: (n, total) => `${n} of ${total} played`,
+    open: "Open",
+    how: "How did it go?",
+    saved: { hard: (d) => `Saved. It comes back ${d}.`, ok: (d) => `Saved. Review ${d}.`, solid: (d) => `Saved. Review only ${d}.` },
+    tomorrow: "tomorrow",
+    onDay: (d) => `on ${d}`,
+    more: "Practice some more",
+    know: (title) => `I already know: ${title}`,
+    pathHelp: "This is the order of your level. Tap a name to open it. Tap the circle if you already know it, and it stops coming up as new.",
+    status: { none: "not started", started: "in progress", learned: "learned" },
+    testCount: (n, total) => `${n} of ${total}`,
+    dayGoal: "My goal for this session (optional)",
     dayHint: "One small thing you want to do well today",
     blocks: {
       technique: { name: "Warm-up and technique", how: "Start slowly, with a metronome. Use today's note as the key." },
@@ -86,8 +109,7 @@ const messages = defineMessages<Copy>({
     spin: "Spin today's note",
     empty: "Play anything you like from what you already know.",
     ratings: { hard: "Hard", ok: "OK", solid: "Solid" },
-    rateHelp: "After playing each item, say how it went. Hard items come back tomorrow; the ones you know come back later and later.",
-    win: "What got better today?",
+    win: "What got better today? (optional)",
     winHint: "e.g. I can change from Dm7 to G7 without stopping",
     finish: "Finish session",
     finished: "Session saved. See you tomorrow!",
@@ -107,14 +129,25 @@ const messages = defineMessages<Copy>({
     level: "Nível",
     learned: (n, total) => `${n} de ${total} aprendidos`,
     streak: (n) => (n === 1 ? "1 dia seguido" : `${n} dias seguidos`),
-    weekGoal: "Meu objetivo da semana",
+    weekGoal: "Meu objetivo da semana (opcional)",
     weekHint: "ex.: tocar a forma do blues sem olhar",
     today: "Sessão de hoje",
     howLong: "Quanto tempo você tem?",
     minutes: (n) => `${n} min`,
-    start: "Montar minha sessão",
-    restart: "Montar outra",
-    dayGoal: "Meu objetivo desta sessão",
+    steps: ["Abra o primeiro item da sessão de hoje e toque.", "Volte e marque como foi: Difícil, Ok ou Firme.", "No fim, conclua a sessão. A de amanhã já vem pronta."],
+    noLevel: (name) => `Você ainda não escolheu um nível, então começamos no ${name}. Clique em outro para mudar.`,
+    sessionDone: (n, total) => `${n} de ${total} tocados`,
+    open: "Abrir",
+    how: "Como foi?",
+    saved: { hard: (d) => `Salvo. Volta ${d}.`, ok: (d) => `Salvo. Revisão ${d}.`, solid: (d) => `Salvo. Revisão só ${d}.` },
+    tomorrow: "amanhã",
+    onDay: (d) => `em ${d}`,
+    more: "Praticar mais",
+    know: (title) => `Já sei: ${title}`,
+    pathHelp: "Esta é a ordem do seu nível. Clique no nome para abrir. Clique no círculo se você já sabe, e o item não aparece mais como assunto novo.",
+    status: { none: "não começado", started: "em andamento", learned: "aprendido" },
+    testCount: (n, total) => `${n} de ${total}`,
+    dayGoal: "Meu objetivo desta sessão (opcional)",
     dayHint: "Uma coisa pequena que você quer fazer bem hoje",
     blocks: {
       technique: { name: "Aquecimento e técnica", how: "Comece devagar, com metrônomo. Use a nota do dia como tom." },
@@ -126,8 +159,7 @@ const messages = defineMessages<Copy>({
     spin: "Sortear a nota do dia",
     empty: "Toque o que quiser do que você já sabe.",
     ratings: { hard: "Difícil", ok: "Ok", solid: "Firme" },
-    rateHelp: "Depois de tocar cada item, diga como foi. Os difíceis voltam amanhã; os que você já sabe voltam cada vez mais tarde.",
-    win: "O que melhorou hoje?",
+    win: "O que melhorou hoje? (opcional)",
     winHint: "ex.: troco de Dm7 para G7 sem parar",
     finish: "Concluir sessão",
     finished: "Sessão salva. Até amanhã!",
@@ -147,14 +179,25 @@ const messages = defineMessages<Copy>({
     level: "Nivel",
     learned: (n, total) => `${n} de ${total} aprendidos`,
     streak: (n) => (n === 1 ? "1 día seguido" : `${n} días seguidos`),
-    weekGoal: "Mi objetivo de la semana",
+    weekGoal: "Mi objetivo de la semana (opcional)",
     weekHint: "ej.: tocar la forma del blues sin mirar",
     today: "Sesión de hoy",
     howLong: "¿Cuánto tiempo tienes?",
     minutes: (n) => `${n} min`,
-    start: "Armar mi sesión",
-    restart: "Armar otra",
-    dayGoal: "Mi objetivo de esta sesión",
+    steps: ["Abre el primer ítem de la sesión de hoy y tócalo.", "Vuelve y marca cómo te fue: Difícil, Ok o Firme.", "Al final, termina la sesión. La de mañana ya estará lista."],
+    noLevel: (name) => `Aún no elegiste un nivel, así que empezamos en ${name}. Pulsa otro para cambiar.`,
+    sessionDone: (n, total) => `${n} de ${total} tocados`,
+    open: "Abrir",
+    how: "¿Cómo te fue?",
+    saved: { hard: (d) => `Guardado. Vuelve ${d}.`, ok: (d) => `Guardado. Repaso ${d}.`, solid: (d) => `Guardado. Repaso recién ${d}.` },
+    tomorrow: "mañana",
+    onDay: (d) => `el ${d}`,
+    more: "Practicar más",
+    know: (title) => `Ya lo sé: ${title}`,
+    pathHelp: "Este es el orden de tu nivel. Pulsa el nombre para abrirlo. Pulsa el círculo si ya lo sabes, y deja de salir como material nuevo.",
+    status: { none: "sin empezar", started: "en curso", learned: "aprendido" },
+    testCount: (n, total) => `${n} de ${total}`,
+    dayGoal: "Mi objetivo de esta sesión (opcional)",
     dayHint: "Una cosa pequeña que quieres hacer bien hoy",
     blocks: {
       technique: { name: "Calentamiento y técnica", how: "Empieza despacio, con metrónomo. Usa la nota del día como tonalidad." },
@@ -166,8 +209,7 @@ const messages = defineMessages<Copy>({
     spin: "Sortear la nota del día",
     empty: "Toca lo que quieras de lo que ya sabes.",
     ratings: { hard: "Difícil", ok: "Ok", solid: "Firme" },
-    rateHelp: "Después de tocar cada ítem, di cómo te fue. Los difíciles vuelven mañana; los que ya sabes vuelven cada vez más tarde.",
-    win: "¿Qué mejoró hoy?",
+    win: "¿Qué mejoró hoy? (opcional)",
     winHint: "ej.: cambio de Dm7 a G7 sin parar",
     finish: "Terminar sesión",
     finished: "Sesión guardada. ¡Hasta mañana!",
@@ -208,33 +250,60 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
   const localize = useLocalizedHref();
   const [, setMode] = useMode();
   const [chosen] = useStoredState<Mode | null>(MODE_STORAGE_KEY, null);
+  // Someone who never picked a Modo starts at the beginning of the path.
+  const level: Mode = chosen === 2 || chosen === 3 ? chosen : 1;
   const [progress, setProgress] = useStoredState<Progress>("path:progress", {});
   const [tests, setTests] = useStoredState<Record<string, boolean>>("path:tests", {});
-  const [saved, setSaved] = useStoredState<SavedSession | null>("path:session", null);
+  const [saved, setSaved] = useStoredState<SavedSession | null>(`path:session:${level}`, null);
   const [entries, setEntries] = useStoredState<Entry[]>("path:journal", []);
   const [week, setWeek] = useStoredState("path:week-goal", "");
   const [minutes, setMinutes] = useStoredState("path:minutes", 30);
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const today = useSyncExternalStore(subscribeDay, readDay, noDay);
 
-  // Someone who never picked a Modo starts at the beginning of the path.
-  const level: Mode = chosen === 2 || chosen === 3 ? chosen : 1;
   const { modules, test } = path[level - 1];
   const items = modules.flatMap((m) => m.items);
   const byId = new Map(items.map((i) => [i.id, i]));
   const current = currentModule(modules, progress) as (typeof modules)[number] | undefined;
   const learned = items.filter((i) => isLearned(progress[i.id])).length;
-  const session = saved && saved.day === today && saved.level === level ? saved : null;
+  // Ready without asking; kept from the first thing the reader does with it.
+  const fresh = (): SavedSession | null =>
+    today ? { ...buildSession(modules, progress, today, minutes), level, goal: "", win: "", finished: false } : null;
+  const session = saved && saved.day === today ? saved : fresh();
+  const sessionItems = session ? session.blocks.flatMap((b) => b.items).filter((id) => byId.has(id)) : [];
+  const played = sessionItems.filter((id) => progress[id]?.last === today && progress[id].rating).length;
+  const top = useRef<HTMLDivElement>(null);
+  const toTop = () => top.current?.scrollIntoView({ block: "start" });
   const days = today ? streak(entries.map((e) => e.day), today) : 0;
   const testKey = (i: number) => `${level}:${i}`;
   const passed = test.every((_, i) => tests[testKey(i)]);
 
   const record = (id: string, r: Rating) => {
-    if (today) setProgress({ ...progress, [id]: rate(progress[id], r, today) });
+    if (!today || !session) return;
+    setSaved(session);
+    setProgress({ ...progress, [id]: rate(progress[id], r, today) });
   };
-  const build = () => {
+  const toggleKnown = (id: string) => {
     if (!today) return;
-    setSaved({ ...buildSession(modules, progress, today, minutes), level, goal: session?.goal ?? "", win: "", finished: false });
+    const { [id]: prev, ...rest } = progress;
+    const known = isLearned(prev);
+    // Already known: it leaves the session under way (an untouched one is rebuilt anyway).
+    if (!known && saved && saved.day === today && !saved.finished) {
+      setSaved({ ...saved, blocks: saved.blocks.map((b) => ({ ...b, items: b.items.filter((x) => x !== id) })) });
+    }
+    setProgress(known ? rest : { ...progress, [id]: markKnown(today) });
+  };
+  const changeMinutes = (n: number) => {
+    setMinutes(n);
+    if (session && !session.finished) setSaved(retime(session, n));
+  };
+  const more = () => {
+    setSaved(fresh());
+    toTop();
+  };
+  const changeLevel = (m: Mode) => {
+    setMode(m);
+    toTop();
   };
   const finish = () => {
     if (!session) return;
@@ -246,46 +315,111 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
   const field =
     "mt-1.5 w-full rounded-control border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground/70";
 
+  const when = (due: string) => (today && due === addDays(today, 1) ? t.tomorrow : t.onDay(shortDay(due)));
+
+  // In the session: open it, then say how it went.
+  const sessionRow = (item: PathItem) => {
+    const p = progress[item.id];
+    const rated = p?.last === today ? p.rating : undefined;
+    return (
+      <li key={item.id} className="rounded-control border border-border p-3">
+        <div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium">
+              <NoteText text={item.title} />
+            </span>
+            <span className="block font-mono text-[11px] text-muted-foreground">{t.kinds[item.kind]}</span>
+          </span>
+          <Link
+            href={item.href}
+            aria-label={`${t.open}: ${item.title}`}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border border-border px-3 text-sm font-medium hover:bg-muted"
+          >
+            {t.open}
+            <ArrowRight aria-hidden className="h-4 w-4" />
+          </Link>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-sm text-muted-foreground">{t.how}</span>
+          <span className="flex gap-1.5" role="group" aria-label={`${t.how} ${item.title}`}>
+            {RATINGS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={rated === r}
+                onClick={() => record(item.id, r)}
+                className={cn(
+                  "inline-flex h-10 items-center gap-1 rounded-control border px-3 text-sm transition-colors",
+                  rated !== r
+                    ? "border-border hover:bg-muted"
+                    : r === "hard"
+                      ? "border-tone-peach-line bg-tone-peach font-medium text-tone-peach-fg"
+                      : "border-tone-mint-line bg-tone-mint font-medium text-tone-mint-fg",
+                )}
+              >
+                {rated === r && <Check aria-hidden className="h-3.5 w-3.5" />}
+                {t.ratings[r]}
+              </button>
+            ))}
+          </span>
+        </div>
+        <p aria-live="polite" className="mt-2 text-xs text-muted-foreground empty:mt-0">
+          {rated && p ? t.saved[rated](when(p.due)) : null}
+        </p>
+      </li>
+    );
+  };
+
+  // In the path: open it, or tick it off when it is already known.
   const row = (item: PathItem) => {
     const p = progress[item.id];
+    const known = isLearned(p);
     return (
-      <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
-        <span
-          aria-hidden
-          className={cn(
-            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-            isLearned(p) ? "border-accent-9 bg-accent-9 text-accent-contrast" : "border-border",
-          )}
+      <li key={item.id} className="flex items-center gap-1 py-1">
+        <button
+          type="button"
+          aria-pressed={known}
+          aria-label={t.know(item.title)}
+          title={t.know(item.title)}
+          onClick={() => toggleKnown(item.id)}
+          className="group inline-flex h-10 w-10 shrink-0 items-center justify-center"
         >
-          {isLearned(p) && <Check className="h-3 w-3" />}
-        </span>
-        <span className="min-w-0 flex-1 basis-40">
-          <Link href={item.href} className="text-sm font-medium underline-offset-2 hover:underline">
-            <NoteText text={item.title} />
-          </Link>
-          <span className="block font-mono text-[11px] text-muted-foreground">
-            {t.kinds[item.kind]}
-            {p && ` · ${t.next(shortDay(p.due))}`}
+          <span
+            className={cn(
+              "inline-flex h-6 w-6 items-center justify-center rounded-full border transition-colors",
+              known ? "border-tone-mint-line bg-tone-mint text-tone-mint-fg" : "border-foreground/40 group-hover:bg-muted",
+            )}
+          >
+            {known && <Check aria-hidden className="h-3.5 w-3.5" />}
           </span>
-        </span>
-        <span className="flex gap-1" role="group" aria-label={item.title}>
-          {RATINGS.map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => record(item.id, r)}
-              className="h-9 rounded-control border border-border bg-card px-2.5 text-xs transition-colors hover:bg-muted"
-            >
-              {t.ratings[r]}
-            </button>
-          ))}
-        </span>
+        </button>
+        <Link href={item.href} className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-2 hover:bg-muted">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium">
+              <NoteText text={item.title} />
+            </span>
+            <span className="block font-mono text-[11px] text-muted-foreground">
+              {t.kinds[item.kind]} · {known ? t.status.learned : p ? t.status.started : t.status.none}
+              {p && ` · ${t.next(shortDay(p.due))}`}
+            </span>
+          </span>
+          <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </Link>
       </li>
     );
   };
 
   return (
-    <div className="mt-8 space-y-10">
+    <div ref={top} className="mt-8 scroll-mt-24 space-y-10">
+      <ol className="space-y-2 rounded-card bg-muted p-4 text-sm">
+        {t.steps.map((step, i) => (
+          <li key={i} className="flex gap-3">
+            <span className="font-mono text-muted-foreground">{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
+
       <section>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.level}>
           {MODES.map((m) => (
@@ -304,6 +438,7 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
             </button>
           ))}
         </div>
+        {today && chosen === null && <p className="mt-2 text-sm text-muted-foreground">{t.noLevel(names[level])}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>{t.learned(learned, items.length)}</span>
           {days > 0 && (
@@ -323,10 +458,6 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
         >
           <div className="h-full bg-accent-9" style={{ width: `${(learned / items.length) * 100}%` }} />
         </div>
-        <label className="mt-5 block text-sm font-medium">
-          {t.weekGoal}
-          <input value={week} onChange={(e) => setWeek(e.target.value)} placeholder={t.weekHint} className={cn(field, "font-normal")} />
-        </label>
       </section>
 
       <section className="rounded-card border border-border bg-card p-4 sm:p-6">
@@ -340,7 +471,7 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
                   key={n}
                   type="button"
                   aria-pressed={n === minutes}
-                  onClick={() => setMinutes(n)}
+                  onClick={() => changeMinutes(n)}
                   className={cn(
                     "h-10 whitespace-nowrap rounded-control border px-2.5 text-sm sm:px-3",
                     n === minutes ? "border-accent-9 bg-muted font-medium" : "border-border hover:bg-muted",
@@ -351,16 +482,6 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
               ))}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={build}
-            className={cn(
-              "h-10 rounded-control px-4 text-sm font-medium",
-              session ? "border border-border hover:bg-muted" : "bg-accent-9 text-accent-contrast hover:opacity-90",
-            )}
-          >
-            {session ? t.restart : t.start}
-          </button>
         </div>
 
         {session && (
@@ -374,7 +495,10 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
                 className={cn(field, "font-normal")}
               />
             </label>
-            <p className="mt-4 text-sm text-muted-foreground">{t.rateHelp}</p>
+            <p className="mt-4 text-sm font-medium">{t.sessionDone(played, sessionItems.length)}</p>
+            <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+              <div className="h-full bg-accent-9" style={{ width: `${sessionItems.length ? (played / sessionItems.length) * 100 : 0}%` }} />
+            </div>
             <ol className="mt-4 space-y-5">
               {session.blocks.map((b, i) => (
                 <li key={b.kind} className="border-t border-border pt-4">
@@ -391,10 +515,10 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
                     </Link>
                   )}
                   {b.items.length > 0 && (
-                    <ul className="mt-1 divide-y divide-border">
+                    <ul className="mt-3 space-y-2">
                       {b.items.map((id) => {
                         const item = byId.get(id);
-                        return item ? row(item) : null;
+                        return item ? sessionRow(item) : null;
                       })}
                     </ul>
                   )}
@@ -417,9 +541,14 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
             </ol>
             <div className="mt-4">
               {session.finished ? (
-                <p role="status" className="text-sm font-medium">
-                  {t.finished}
-                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p role="status" className="rounded-control border border-tone-mint-line bg-tone-mint px-3 py-2 text-sm font-medium text-tone-mint-fg">
+                    {t.finished}
+                  </p>
+                  <button type="button" onClick={more} className="h-10 rounded-control border border-border px-4 text-sm font-medium hover:bg-muted">
+                    {t.more}
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -436,6 +565,7 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
 
       <section>
         <h2 className="font-display text-2xl">{t.modules}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t.pathHelp}</p>
         <ol className="mt-4 space-y-3">
           {modules.map((m, i) => {
             const isCurrent = m.id === current?.id;
@@ -470,15 +600,18 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
       <section className="rounded-card border border-border bg-card p-4 sm:p-6">
         <h2 className="font-display text-2xl">{t.test}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{t.testHelp}</p>
+        <p aria-live="polite" className="mt-2 font-mono text-xs text-muted-foreground">
+          {t.testCount(test.filter((_, i) => tests[testKey(i)]).length, test.length)}
+        </p>
         <ul className="mt-4 space-y-3">
           {test.map((text, i) => (
             <li key={i}>
-              <label className="flex items-start gap-3 text-sm">
+              <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
                 <input
                   type="checkbox"
                   checked={tests[testKey(i)] ?? false}
                   onChange={(e) => setTests({ ...tests, [testKey(i)]: e.target.checked })}
-                  className="mt-0.5 h-4 w-4"
+                  className="h-5 w-5 shrink-0 cursor-pointer"
                 />
                 {text}
               </label>
@@ -489,7 +622,7 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
           (level < 3 ? (
             <button
               type="button"
-              onClick={() => setMode((level + 1) as Mode)}
+              onClick={() => changeLevel((level + 1) as Mode)}
               className="mt-5 h-10 rounded-control bg-accent-9 px-4 text-sm font-medium text-accent-contrast hover:opacity-90"
             >
               {t.advance(names[(level + 1) as Mode])}
@@ -501,6 +634,10 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
 
       <section>
         <h2 className="font-display text-2xl">{t.journal}</h2>
+        <label className="mt-3 block text-sm font-medium">
+          {t.weekGoal}
+          <input value={week} onChange={(e) => setWeek(e.target.value)} placeholder={t.weekHint} className={cn(field, "font-normal")} />
+        </label>
         {today && (
           // The last 14 days: filled when there was a session.
           <div aria-hidden className="mt-3 flex gap-1">

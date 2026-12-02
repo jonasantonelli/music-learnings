@@ -30,7 +30,7 @@ const messages = defineMessages<{
     title: "Study Path",
     badge: "Study plan",
     description: "A study plan that follows your level: a session for today, what to review and when you're ready to move up.",
-    intro: "Pick your level and how much time you have. The path builds today's session, brings back what you need to review and shows when you're ready to move up.",
+    intro: "Every day, a ready-made session for your level. You play and say how it went; the path decides what comes next.",
     local: "Your progress is saved in this browser only.",
     why: "Where the method comes from",
     techniques: [
@@ -47,7 +47,7 @@ const messages = defineMessages<{
     title: "Trilha",
     badge: "Plano de estudo",
     description: "Um plano de estudo que acompanha o seu nível: a sessão de hoje, o que revisar e quando subir.",
-    intro: "Escolha seu nível e quanto tempo você tem. A trilha monta a sessão de hoje, traz de volta o que precisa de revisão e mostra quando você está pronto para subir.",
+    intro: "Todo dia, uma sessão pronta para o seu nível. Você toca e diz como foi; a trilha decide o que vem depois.",
     local: "Seu progresso fica salvo só neste navegador.",
     why: "De onde vem o método",
     techniques: [
@@ -64,7 +64,7 @@ const messages = defineMessages<{
     title: "Ruta de estudio",
     badge: "Plan de estudio",
     description: "Un plan de estudio que sigue tu nivel: la sesión de hoy, qué repasar y cuándo subir.",
-    intro: "Elige tu nivel y cuánto tiempo tienes. La ruta arma la sesión de hoy, trae de vuelta lo que necesitas repasar y muestra cuándo estás listo para subir.",
+    intro: "Cada día, una sesión lista para tu nivel. Tocas y dices cómo te fue; la ruta decide qué viene después.",
     local: "Tu progreso se guarda solo en este navegador.",
     why: "De dónde viene el método",
     techniques: [
