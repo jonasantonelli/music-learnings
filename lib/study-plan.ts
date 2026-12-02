@@ -153,6 +153,22 @@ export function retime<S extends Session>(session: S, minutes: number): S {
   return { ...session, minutes, blocks: blocks.filter((b) => b.minutes > 0) };
 }
 
+/** A session under way after something was marked as known: what was played stays, the rest is chosen again. */
+export function refill<S extends Session>(session: S, modules: PlanModule[], progress: Progress): S {
+  const played = (id: string) => progress[id]?.last === session.day && progress[id].rating !== undefined;
+  const kept = new Set(session.blocks.flatMap((b) => b.items).filter(played));
+  const next = buildSession(modules, progress, session.day, session.minutes);
+  const kinds: BlockKind[] = ["technique", "review", "new", "music", "wrap"];
+  const size: Partial<Record<BlockKind, number>> = { technique: 1, review: 3, new: 2, music: 1 };
+  const itemsOf = (s: Session, kind: BlockKind) => s.blocks.find((b) => b.kind === kind)?.items ?? [];
+  const blocks = kinds.map((kind) => {
+    const mine = itemsOf(session, kind).filter((id) => kept.has(id));
+    const others = itemsOf(next, kind).filter((id) => !kept.has(id));
+    return { kind, minutes: 0, items: [...mine, ...others].slice(0, size[kind] ?? 0) };
+  });
+  return retime({ ...session, blocks }, session.minutes);
+}
+
 /** Days in a row with practice, ending today or yesterday. */
 export function streak(days: string[], today: string): number {
   const set = new Set(days);

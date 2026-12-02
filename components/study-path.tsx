@@ -2,7 +2,25 @@
 
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowRight, Check, ChevronDown, Flame } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Clock,
+  Dices,
+  Flag,
+  Flame,
+  Frown,
+  Meh,
+  NotebookPen,
+  PartyPopper,
+  Route,
+  Smile,
+  Target,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MODES, useMode, type Mode } from "@/lib/mode";
 import { MODE_STORAGE_KEY } from "@/lib/mode-script";
@@ -17,6 +35,7 @@ import {
   markKnown,
   moduleDone,
   rate,
+  refill,
   retime,
   streak,
   type BlockKind,
@@ -28,6 +47,7 @@ import { defineMessages } from "@/lib/i18n";
 import { useLocalizedHref, useMessages } from "@/components/locale-provider";
 import { NoteText } from "@/components/note-text";
 import { LevelDots, modeMessages } from "@/components/mode-selector";
+import { BLOCK_ART, HeroArt, IconTile, JournalArt, KIND_ART, StepArt, TestArt, moduleIcon } from "@/components/path-art";
 
 type Copy = {
   level: string;
@@ -232,6 +252,11 @@ type SavedSession = Session & { level: Mode; goal: string; win: string; finished
 
 const LENGTHS = [20, 30, 45, 60];
 const RATINGS: Rating[] = ["hard", "ok", "solid"];
+const FACES: Record<Rating, { icon: LucideIcon; on: string }> = {
+  hard: { icon: Frown, on: "border-tone-peach-line bg-tone-peach text-tone-peach-fg" },
+  ok: { icon: Meh, on: "border-tone-butter-line bg-tone-butter text-tone-butter-fg" },
+  solid: { icon: Smile, on: "border-tone-mint-line bg-tone-mint text-tone-mint-fg" },
+};
 
 // The local day, re-read when the reader returns to the tab.
 function subscribeDay(cb: () => void) {
@@ -276,7 +301,8 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
   const toTop = () => top.current?.scrollIntoView({ block: "start" });
   const days = today ? streak(entries.map((e) => e.day), today) : 0;
   const testKey = (i: number) => `${level}:${i}`;
-  const passed = test.every((_, i) => tests[testKey(i)]);
+  const testsDone = test.filter((_, i) => tests[testKey(i)]).length;
+  const passed = testsDone === test.length;
 
   const record = (id: string, r: Rating) => {
     if (!today || !session) return;
@@ -286,12 +312,10 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
   const toggleKnown = (id: string) => {
     if (!today) return;
     const { [id]: prev, ...rest } = progress;
-    const known = isLearned(prev);
-    // Already known: it leaves the session under way (an untouched one is rebuilt anyway).
-    if (!known && saved && saved.day === today && !saved.finished) {
-      setSaved({ ...saved, blocks: saved.blocks.map((b) => ({ ...b, items: b.items.filter((x) => x !== id) })) });
-    }
-    setProgress(known ? rest : { ...progress, [id]: markKnown(today) });
+    const next = isLearned(prev) ? rest : { ...progress, [id]: markKnown(today) };
+    // A session under way keeps what was played and refills the rest (an untouched one is rebuilt anyway).
+    if (saved && saved.day === today && !saved.finished) setSaved(refill(saved, modules, next));
+    setProgress(next);
   };
   const changeMinutes = (n: number) => {
     setMinutes(n);
@@ -322,8 +346,9 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
     const p = progress[item.id];
     const rated = p?.last === today ? p.rating : undefined;
     return (
-      <li key={item.id} className="rounded-control border border-border p-3">
+      <li key={item.id} className={cn("rounded-card border p-3", rated ? "border-tone-mint-line" : "border-border")}>
         <div className="flex items-center gap-3">
+          <IconTile {...KIND_ART[item.kind]} />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">
               <NoteText text={item.title} />
@@ -342,29 +367,33 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="text-sm text-muted-foreground">{t.how}</span>
           <span className="flex gap-1.5" role="group" aria-label={`${t.how} ${item.title}`}>
-            {RATINGS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={rated === r}
-                onClick={() => record(item.id, r)}
-                className={cn(
-                  "inline-flex h-10 items-center gap-1 rounded-control border px-3 text-sm transition-colors",
-                  rated !== r
-                    ? "border-border hover:bg-muted"
-                    : r === "hard"
-                      ? "border-tone-peach-line bg-tone-peach font-medium text-tone-peach-fg"
-                      : "border-tone-mint-line bg-tone-mint font-medium text-tone-mint-fg",
-                )}
-              >
-                {rated === r && <Check aria-hidden className="h-3.5 w-3.5" />}
-                {t.ratings[r]}
-              </button>
-            ))}
+            {RATINGS.map((r) => {
+              const Face = FACES[r].icon;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={rated === r}
+                  onClick={() => record(item.id, r)}
+                  className={cn(
+                    "inline-flex h-10 items-center gap-1.5 rounded-control border px-2.5 text-sm transition-colors sm:px-3",
+                    rated === r ? cn("font-medium", FACES[r].on) : "border-border hover:bg-muted",
+                  )}
+                >
+                  <Face aria-hidden className="h-4.5 w-4.5" />
+                  {t.ratings[r]}
+                </button>
+              );
+            })}
           </span>
         </div>
         <p aria-live="polite" className="mt-2 text-xs text-muted-foreground empty:mt-0">
-          {rated && p ? t.saved[rated](when(p.due)) : null}
+          {rated && p ? (
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays aria-hidden className="h-3.5 w-3.5" />
+              {t.saved[rated](when(p.due))}
+            </span>
+          ) : null}
         </p>
       </li>
     );
@@ -393,7 +422,8 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
             {known && <Check aria-hidden className="h-3.5 w-3.5" />}
           </span>
         </button>
-        <Link href={item.href} className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-2 hover:bg-muted">
+        <Link href={item.href} className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-1 hover:bg-muted">
+          <IconTile {...KIND_ART[item.kind]} small />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">
               <NoteText text={item.title} />
@@ -411,14 +441,24 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
 
   return (
     <div ref={top} className="mt-8 scroll-mt-24 space-y-10">
-      <ol className="space-y-2 rounded-card bg-muted p-4 text-sm">
-        {t.steps.map((step, i) => (
-          <li key={i} className="flex gap-3">
-            <span className="font-mono text-muted-foreground">{i + 1}</span>
-            {step}
-          </li>
-        ))}
-      </ol>
+      <div>
+        <div className="overflow-hidden rounded-card">
+          <HeroArt />
+        </div>
+        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+          {t.steps.map((step, i) => (
+            <li key={i} className="flex items-center gap-3 rounded-card border border-border bg-card p-4 text-sm sm:flex-col sm:items-start">
+              <span className="w-28 shrink-0 sm:w-full">
+                <StepArt step={i} />
+              </span>
+              <span>
+                <span className="mr-1.5 font-mono text-muted-foreground">{i + 1}.</span>
+                {step}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       <section>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.level}>
@@ -440,9 +480,12 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
         </div>
         {today && chosen === null && <p className="mt-2 text-sm text-muted-foreground">{t.noLevel(names[level])}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span>{t.learned(learned, items.length)}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Trophy aria-hidden className="h-4 w-4" />
+            {t.learned(learned, items.length)}
+          </span>
           {days > 0 && (
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-tone-peach px-2.5 py-1 text-tone-peach-fg">
               <Flame aria-hidden className="h-4 w-4" />
               {t.streak(days)}
             </span>
@@ -461,10 +504,16 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
       </section>
 
       <section className="rounded-card border border-border bg-card p-4 sm:p-6">
-        <h2 className="font-display text-2xl">{t.today}</h2>
+        <h2 className="flex items-center gap-3 font-display text-2xl">
+          <IconTile icon={CalendarDays} tone="lilac" />
+          {t.today}
+        </h2>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div>
-            <p className="text-sm text-muted-foreground">{t.howLong}</p>
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Clock aria-hidden className="h-4 w-4" />
+              {t.howLong}
+            </p>
             <div className="mt-1.5 flex gap-1.5">
               {LENGTHS.map((n) => (
                 <button
@@ -487,7 +536,10 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
         {session && (
           <>
             <label className="mt-5 block text-sm font-medium">
-              {t.dayGoal}
+              <span className="flex items-center gap-1.5">
+                <Target aria-hidden className="h-4 w-4" />
+                {t.dayGoal}
+              </span>
               <input
                 value={session.goal}
                 onChange={(e) => setSaved({ ...session, goal: e.target.value })}
@@ -495,22 +547,27 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
                 className={cn(field, "font-normal")}
               />
             </label>
-            <p className="mt-4 text-sm font-medium">{t.sessionDone(played, sessionItems.length)}</p>
+            {sessionItems.length > 0 && <p className="mt-4 text-sm font-medium">{t.sessionDone(played, sessionItems.length)}</p>}
             <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
               <div className="h-full bg-accent-9" style={{ width: `${sessionItems.length ? (played / sessionItems.length) * 100 : 0}%` }} />
             </div>
             <ol className="mt-4 space-y-5">
               {session.blocks.map((b, i) => (
                 <li key={b.kind} className="border-t border-border pt-4">
-                  <h3 className="flex items-baseline justify-between gap-3 font-medium">
-                    <span>
+                  <h3 className="flex items-center gap-3 font-medium">
+                    <IconTile {...BLOCK_ART[b.kind]} round />
+                    <span className="flex-1">
                       {i + 1}. {t.blocks[b.kind].name}
                     </span>
-                    <span className="font-mono text-xs text-muted-foreground">{t.minutes(b.minutes)}</span>
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
+                      <Clock aria-hidden className="h-3.5 w-3.5" />
+                      {t.minutes(b.minutes)}
+                    </span>
                   </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{t.blocks[b.kind].how}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{t.blocks[b.kind].how}</p>
                   {b.kind === "technique" && (
-                    <Link href={localize("/practice")} className="mt-1 inline-block text-sm text-accent-11 underline underline-offset-2">
+                    <Link href={localize("/practice")} className="mt-1 inline-flex min-h-8 items-center gap-1.5 text-sm text-accent-11 underline underline-offset-2">
+                      <Dices aria-hidden className="h-4 w-4" />
                       {t.spin}
                     </Link>
                   )}
@@ -532,7 +589,7 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
                         disabled={session.finished}
                         onChange={(e) => setSaved({ ...session, win: e.target.value })}
                         placeholder={t.winHint}
-                        className={cn(field, "font-normal")}
+                        className={cn(field, "rounded-card font-normal")}
                       />
                     </label>
                   )}
@@ -542,7 +599,8 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
             <div className="mt-4">
               {session.finished ? (
                 <div className="flex flex-wrap items-center gap-3">
-                  <p role="status" className="rounded-control border border-tone-mint-line bg-tone-mint px-3 py-2 text-sm font-medium text-tone-mint-fg">
+                  <p role="status" className="inline-flex items-center gap-2 rounded-control border border-tone-mint-line bg-tone-mint px-3 py-2 text-sm font-medium text-tone-mint-fg">
+                    <PartyPopper aria-hidden className="h-5 w-5" />
                     {t.finished}
                   </p>
                   <button type="button" onClick={more} className="h-10 rounded-control border border-border px-4 text-sm font-medium hover:bg-muted">
@@ -553,8 +611,9 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
                 <button
                   type="button"
                   onClick={finish}
-                  className="h-10 rounded-control bg-accent-9 px-4 text-sm font-medium text-accent-contrast hover:opacity-90"
+                  className="inline-flex h-10 items-center gap-2 rounded-control bg-accent-9 px-4 text-sm font-medium text-accent-contrast hover:opacity-90"
                 >
+                  <Check aria-hidden className="h-4 w-4" />
                   {t.finish}
                 </button>
               )}
@@ -564,15 +623,36 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
       </section>
 
       <section>
-        <h2 className="font-display text-2xl">{t.modules}</h2>
+        <h2 className="flex items-center gap-3 font-display text-2xl">
+          <IconTile icon={Route} tone="mint" />
+          {t.modules}
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">{t.pathHelp}</p>
-        <ol className="mt-4 space-y-3">
+        <ol className="mt-5">
           {modules.map((m, i) => {
             const isCurrent = m.id === current?.id;
             const open = opened[m.id] ?? isCurrent;
             const n = m.items.filter((x) => isLearned(progress[x.id])).length;
+            const complete = moduleDone(m, progress);
+            const Icon = complete ? Check : moduleIcon(m.id);
             return (
-              <li key={m.id} className={cn("rounded-card border bg-card", isCurrent ? "border-accent-9" : "border-border")}>
+              <li key={m.id} className="relative flex gap-3 pb-3 sm:gap-4">
+                {/* The road to the next stop. */}
+                <span aria-hidden className={cn("absolute bottom-0 left-5 top-4 border-l-2 border-dashed sm:left-6", complete ? "border-tone-mint-line" : "border-foreground/25")} />
+                <span
+                  aria-hidden
+                  className={cn(
+                    "relative mt-4 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 sm:h-12 sm:w-12",
+                    complete
+                      ? "border-tone-mint-line bg-tone-mint text-tone-mint-fg"
+                      : isCurrent
+                        ? "border-foreground bg-tone-lilac text-tone-lilac-fg"
+                        : "border-border bg-card text-muted-foreground",
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div className={cn("min-w-0 flex-1 rounded-card border bg-card", isCurrent ? "border-accent-9" : "border-border")}>
                 <button
                   type="button"
                   aria-expanded={open}
@@ -586,23 +666,39 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
                     <span className="block text-sm text-muted-foreground">{m.goal}</span>
                   </span>
                   <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                    {moduleDone(m, progress) ? t.done : isCurrent ? `${t.now} · ${n}/${m.items.length}` : `${n}/${m.items.length}`}
+                    {complete ? t.done : isCurrent ? `${t.now} · ${n}/${m.items.length}` : `${n}/${m.items.length}`}
                   </span>
                   <ChevronDown aria-hidden className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
                 </button>
-                {open && <ul className="divide-y divide-border border-t border-border px-4 pb-2">{m.items.map(row)}</ul>}
+                {open && <ul className="divide-y divide-border border-t border-border px-2 pb-2 sm:px-4">{m.items.map(row)}</ul>}
+                </div>
               </li>
             );
           })}
         </ol>
+        {/* The road ends at the test right below. */}
+        <p className="flex items-center gap-3 text-sm font-medium sm:gap-4">
+          <span aria-hidden className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-tone-peach-line bg-tone-peach text-tone-peach-fg sm:h-12 sm:w-12">
+            <Flag className="h-5 w-5" />
+          </span>
+          {t.test}
+        </p>
       </section>
 
       <section className="rounded-card border border-border bg-card p-4 sm:p-6">
-        <h2 className="font-display text-2xl">{t.test}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t.testHelp}</p>
-        <p aria-live="polite" className="mt-2 font-mono text-xs text-muted-foreground">
-          {t.testCount(test.filter((_, i) => tests[testKey(i)]).length, test.length)}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="flex items-center gap-3 font-display text-2xl">
+              <IconTile icon={Flag} tone="peach" />
+              {t.test}
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t.testHelp}</p>
+            <p aria-live="polite" className="mt-2 font-mono text-xs text-muted-foreground">
+              {t.testCount(testsDone, test.length)}
+            </p>
+          </div>
+          <TestArt done={testsDone} total={test.length} />
+        </div>
         <ul className="mt-4 space-y-3">
           {test.map((text, i) => (
             <li key={i}>
@@ -623,8 +719,9 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
             <button
               type="button"
               onClick={() => changeLevel((level + 1) as Mode)}
-              className="mt-5 h-10 rounded-control bg-accent-9 px-4 text-sm font-medium text-accent-contrast hover:opacity-90"
+              className="mt-5 inline-flex h-10 items-center gap-2 rounded-control bg-accent-9 px-4 text-sm font-medium text-accent-contrast hover:opacity-90"
             >
+              <Trophy aria-hidden className="h-4 w-4" />
               {t.advance(names[(level + 1) as Mode])}
             </button>
           ) : (
@@ -633,10 +730,16 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
       </section>
 
       <section>
-        <h2 className="font-display text-2xl">{t.journal}</h2>
+        <h2 className="flex items-center gap-3 font-display text-2xl">
+          <IconTile icon={NotebookPen} tone="butter" />
+          {t.journal}
+        </h2>
         <label className="mt-3 block text-sm font-medium">
-          {t.weekGoal}
-          <input value={week} onChange={(e) => setWeek(e.target.value)} placeholder={t.weekHint} className={cn(field, "font-normal")} />
+              <span className="flex items-center gap-1.5">
+                <Target aria-hidden className="h-4 w-4" />
+                {t.weekGoal}
+              </span>
+              <input value={week} onChange={(e) => setWeek(e.target.value)} placeholder={t.weekHint} className={cn(field, "font-normal")} />
         </label>
         {today && (
           // The last 14 days: filled when there was a session.
@@ -650,7 +753,10 @@ export function StudyPath({ path }: { path: PathLevel[] }) {
           </div>
         )}
         {entries.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{t.journalEmpty}</p>
+          <div className="mt-5 flex flex-col items-center gap-2 text-center">
+            <JournalArt />
+            <p className="text-sm text-muted-foreground">{t.journalEmpty}</p>
+          </div>
         ) : (
           <ul className="mt-3 divide-y divide-border">
             {entries.slice(0, 10).map((e, i) => (
