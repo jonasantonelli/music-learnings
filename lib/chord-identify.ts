@@ -241,7 +241,12 @@ function analyzeRoot(intervals: Set<number>): Analysis {
 }
 
 export function identifyChord(frets: FretInput): IdentifyResult {
-  const midi = fretsToMidi(frets);
+  return identifyMidi(fretsToMidi(frets));
+}
+
+/** Like `identifyChord`, for sounding pitches (e.g. keys held on a piano). */
+export function identifyMidi(pitches: readonly number[]): IdentifyResult {
+  const midi = [...new Set(pitches)].sort((a, b) => a - b);
   if (midi.length === 0) {
     return { midi, pitchClasses: [], bassPc: null, matches: [] };
   }

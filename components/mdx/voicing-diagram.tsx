@@ -4,6 +4,8 @@ import { NoteText } from "@/components/note-text";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
 import { degreeMarkerStyle, type DegreeRole } from "@/lib/degree-roles";
+import { useInstrument } from "@/lib/use-instrument";
+import { PianoVoicing } from "./piano-keyboard";
 
 const messages = defineMessages({
   en: {
@@ -42,6 +44,19 @@ export function VoicingDiagram({
   numFrets = 5,
 }: VoicingDiagramProps) {
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
+  if (instrument === "piano") {
+    return (
+      <PianoVoicing
+        name={name && <NoteText text={name} />}
+        subtitle={subtitle}
+        frets={frets}
+        labels={labels}
+        colors={roles?.map((r) => (r ? degreeMarkerStyle(r) : null))}
+        ariaLabel={name ? t.voicingOf(name) : t.diagram}
+      />
+    );
+  }
   const strings = frets.length;
   const played = frets.filter((f): f is number => f !== null);
   const minFret = played.length ? Math.min(...played) : 0;

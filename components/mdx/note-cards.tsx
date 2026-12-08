@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { parseKey, parseLick, toAbc } from "@/lib/licks/notation";
 import { MEMORIZED, NOTE_STAGES, fretSpots, grade, nextNote, noteLetter, notePool, type NoteScores, type NoteStage } from "@/lib/reading";
 import { useStoredState } from "@/lib/use-stored-state";
+import { useInstrument } from "@/lib/use-instrument";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
 import { NoteText } from "@/components/note-text";
@@ -21,6 +22,7 @@ const messages = defineMessages({
     wrong: (n: string) => `It's ${n}. It will be back soon.`,
     streak: (n: number) => `${n} in a row`,
     play: "On the neck:",
+    onKeys: "On the keyboard:",
     spot: (s: number, f: number) => (f === 0 ? `string ${s}, open` : `string ${s}, fret ${f}`),
     learned: (n: number, total: number) => `${n} of ${total} memorized (${MEMORIZED} right in a row)`,
   },
@@ -33,6 +35,7 @@ const messages = defineMessages({
     wrong: (n: string) => `É ${n}. Ela volta daqui a pouco.`,
     streak: (n: number) => (n === 1 ? "1 acerto seguido" : `${n} acertos seguidos`),
     play: "No braço:",
+    onKeys: "No teclado:",
     spot: (s: number, f: number) => (f === 0 ? `corda ${s}, solta` : `corda ${s}, casa ${f}`),
     learned: (n: number, total: number) => `${n} de ${total} memorizadas (${MEMORIZED} acertos seguidos)`,
   },
@@ -45,6 +48,7 @@ const messages = defineMessages({
     wrong: (n: string) => `Es ${n}. Volverá pronto.`,
     streak: (n: number) => (n === 1 ? "1 acierto seguido" : `${n} aciertos seguidos`),
     play: "En el mástil:",
+    onKeys: "En el teclado:",
     spot: (s: number, f: number) => (f === 0 ? `cuerda ${s}, al aire` : `cuerda ${s}, traste ${f}`),
     learned: (n: number, total: number) => `${n} de ${total} memorizadas (${MEMORIZED} aciertos seguidos)`,
   },
@@ -87,6 +91,7 @@ export function NoteCards() {
 
 function Game({ stage }: { stage: NoteStage }) {
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
   const [scores, setScores] = useStoredState<NoteScores>("reading:notes", {});
   const pool = notePool(stage);
   const [note, setNote] = useState(() => nextNote(pool, scores, null, Math.random));
@@ -154,7 +159,15 @@ function Game({ stage }: { stage: NoteStage }) {
           <>
             <p className="font-medium">{answer === target ? t.right : <NoteText text={t.wrong(show(target))} />}</p>
             <p className="text-muted-foreground">
-              {t.play} {fretSpots(note).slice(0, 3).map((s) => t.spot(s.string, s.fret)).join(" · ")}
+              {instrument === "piano" ? (
+                <>
+                  {t.onKeys} <NoteText text={note.replace("#", "♯").replace(/b(?=\d)/, "♭")} />
+                </>
+              ) : (
+                <>
+                  {t.play} {fretSpots(note).slice(0, 3).map((s) => t.spot(s.string, s.fret)).join(" · ")}
+                </>
+              )}
             </p>
           </>
         )}

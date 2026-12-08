@@ -3,6 +3,7 @@ import { Music } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ModeBanner, ModeSelector } from "@/components/mode-selector";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { InstrumentSwitcher } from "@/components/instrument-switcher";
 import { NavLinks } from "@/components/nav-links";
 import { SiteSearch } from "@/components/site-search";
 import { getSearchIndex } from "@/lib/search-index";
@@ -49,6 +50,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
         <div className="flex items-center gap-2 justify-self-end">
           <SiteSearch items={searchItems} />
           <ModeSelector />
+          <InstrumentSwitcher />
           <LanguageSwitcher />
           <ThemeToggle />
         </div>

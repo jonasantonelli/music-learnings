@@ -90,6 +90,10 @@
   --fret-wire: #e2e2e2;
   --fret-nut: #0a0a0a;
   --fret-inlay: #e6e6e6;
+  /* Piano keyboard drawing. */
+  --piano-white: #ffffff;
+  --piano-black: #1c1c1f;
+  --piano-edge: #cfcfcf;
 
   --app-sans: var(--font-geist);
   --app-display: var(--font-geist);
@@ -157,6 +161,9 @@
   --fret-wire: #2a2a36;
   --fret-nut: #eeeef4;
   --fret-inlay: #23232e;
+  --piano-white: #d8d8e2;
+  --piano-black: #101016;
+  --piano-edge: #3e3e4e;
 
   --app-sans: var(--font-figtree);
   --app-display: var(--font-bricolage);
@@ -425,4 +432,19 @@ html:not([data-user-level]) [data-max-mode="2"],
 /* The first-visit Modo banner, gone once the reader picked or dismissed it. */
 [data-mode-chosen] .mode-banner {
   display: none;
+}
+
+/* Interactive piano keyboard */
+.piano-key .piano-key-surface {
+  transition: filter 0.12s ease;
+}
+.piano-key:hover .piano-key-surface {
+  filter: brightness(0.92);
+}
+.dark .piano-key:hover .piano-key-surface {
+  filter: brightness(1.25);
+}
+.piano-key:focus-visible .piano-key-surface {
+  stroke: var(--accent-9);
+  stroke-width: 2.5;
 }
