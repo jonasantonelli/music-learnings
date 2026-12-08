@@ -4,6 +4,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import { NOTE_NAMES_FLAT } from "@/lib/music";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
+import { localDay } from "@/lib/study-plan";
 
 const messages = defineMessages({
   en: {
@@ -53,6 +54,7 @@ interface StoredSpin {
   note: string;
   noteIndex: number;
   rotation: number;
+  day?: string;
 }
 
 function easeOutCubic(t: number): number {
@@ -280,6 +282,7 @@ export function NoteWheel() {
           note,
           noteIndex: targetIndex,
           rotation: current,
+          day: localDay(new Date()),
         };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
