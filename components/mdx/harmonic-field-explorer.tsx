@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { usePracticeNote } from "@/lib/use-practice-note";
@@ -84,7 +85,11 @@ export function HarmonicFieldExplorer() {
   const [practiceNote, setPracticeNote] = usePracticeNote();
   const [localKey, setLocalKey] = useState(0);
   const keyPc = practiceNote ?? localKey;
-  const [rootString, setRootString] = useState<ShellRootString>(1);
+  const [storedRootString, setRootString] = useState<ShellRootString>(1);
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const rootString = piano ? 1 : storedRootString;
   const [showNotes, setShowNotes] = useState(false);
   const locale = useLocale();
   const t = useMessages(messages);
@@ -106,6 +111,7 @@ export function HarmonicFieldExplorer() {
           value={keyPc}
           onChange={setKey}
         />
+        {!piano && (
         <SegmentedControl
           label={t.shellRoot}
           options={ROOT_STRINGS.map((s) => ({ label: rootStringLabel(s, locale), value: s }))}
@@ -113,6 +119,7 @@ export function HarmonicFieldExplorer() {
           onChange={setRootString}
           size="sm"
         />
+        )}
         <ToggleSwitch labelOff={t.intervals} labelOn={t.notes} value={showNotes} onChange={setShowNotes} />
       </ControlBar>
 

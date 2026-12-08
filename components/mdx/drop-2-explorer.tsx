@@ -20,6 +20,7 @@ import {
 } from "@/lib/music";
 import { NoteText } from "@/components/note-text";
 import { VoicingDiagram } from "./voicing-diagram";
+import { useInstrument } from "@/lib/use-instrument";
 import { drop2DiagramMarks, drop2Messages } from "./drop-2-shared";
 import {
   ChipGroup,
@@ -89,8 +90,14 @@ export function Drop2Explorer() {
   }, [practiceNote]);
   const [quality, setQualityState] = useState<ChordQuality>("maj7");
   const [color, setColor] = useState(BASIC);
-  const [stringSet, setStringSet] = useState(1);
-  const [view, setView] = useState<View>("inversions");
+  const [storedStringSet, setStringSet] = useState(1);
+  const [storedView, setView] = useState<View>("inversions");
+  // String sets and neck positions are guitar-only: the piano shows the
+  // inversions in the middle register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const stringSet = piano ? 1 : storedStringSet;
+  const view: View = piano ? "inversions" : storedView;
   const [showNotes, setShowNotes] = useState(false);
 
   const setQuality = (q: ChordQuality) => {
@@ -145,6 +152,7 @@ export function Drop2Explorer() {
           />
         )}
 
+        {!piano && (
         <StringSetControl
           label={s.strings}
           options={[
@@ -154,7 +162,9 @@ export function Drop2Explorer() {
           value={stringSet}
           onChange={setStringSet}
         />
+        )}
 
+        {!piano && (
         <SegmentedControl
           label={t.view}
           options={[
@@ -164,6 +174,7 @@ export function Drop2Explorer() {
           value={view}
           onChange={setView}
         />
+        )}
 
         <ToggleSwitch
           labelOff={s.intervals}

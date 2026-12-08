@@ -94,6 +94,24 @@ function mergeByPitch(markers: readonly PianoMarker[]): Map<number, PianoMarker>
   return byPitch;
 }
 
+/**
+ * A scale or arpeggio laid out on the keyboard: every interval from the root
+ * (starting in octave 3) across `octaves` octaves, closing on the top root.
+ */
+export function octaveSpan(
+  rootPc: number,
+  intervals: readonly number[],
+  octaves = 2,
+): { midi: number; intervalPc: number }[] {
+  const base = 48 + rootPc;
+  const out: { midi: number; intervalPc: number }[] = [];
+  for (let o = 0; o < octaves; o++) {
+    for (const iv of intervals) out.push({ midi: base + o * 12 + iv, intervalPc: iv % 12 });
+  }
+  out.push({ midi: base + octaves * 12, intervalPc: 0 });
+  return out;
+}
+
 /** Converts guitar fretboard markers to keyboard markers at sounding pitch. */
 export function fretMarkersToPiano(markers: readonly FretMarker[]): PianoMarker[] {
   return markers.map(({ string, fret, ...rest }) => ({

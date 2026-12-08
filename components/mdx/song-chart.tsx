@@ -29,6 +29,7 @@ import {
 } from "@/lib/tetrad-chords";
 import { roleForDegree, type DegreeRole } from "@/lib/degree-roles";
 import { VoicingDiagram } from "./voicing-diagram";
+import { useInstrument } from "@/lib/use-instrument";
 import { drop2Messages } from "./drop-2-shared";
 import { FUNCTION_COLORS, FunctionTag, functionMessages } from "./chord-function";
 import { defineMessages } from "@/lib/i18n";
@@ -364,7 +365,11 @@ function ChordVoicingPopover({
 }) {
   const t = useMessages(messages);
   const d2 = useMessages(drop2Messages);
-  const [stringSet, setStringSet] = useState(1);
+  const [storedStringSet, setStringSet] = useState(1);
+  // String sets are guitar-only: the piano keeps the middle register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const stringSet = piano ? 1 : storedStringSet;
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -391,7 +396,7 @@ function ChordVoicingPopover({
     const v = computeTetradVoicing(root, tetradQuality, rs);
     if (!v) return [];
     // String indices count from the low E (0 = 6th string).
-    return [{ rootString: rs, voicing: v, label: t.rootOnString(6 - rs) }];
+    return [{ rootString: rs, voicing: v, label: piano ? undefined : t.rootOnString(6 - rs) }];
   });
 
   const chordName = `${noteName(root, root)}${QUALITY_LABELS[quality]}`;
@@ -444,6 +449,7 @@ function ChordVoicingPopover({
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {t.drop2}
             </h4>
+            {!piano && (
             <div
               role="group"
               aria-label={t.stringSets}
@@ -463,6 +469,7 @@ function ChordVoicingPopover({
                 </button>
               ))}
             </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 justify-items-center">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useState } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import { KEY_OPTIONS, degreeSpeller, keyName, type DegreeSpeller } from "@/lib/music";
@@ -33,6 +34,7 @@ const messages = defineMessages({
     notes: "Notes",
     guideLines: "Guide-tone lines",
     stringName: (n: number) => `String ${n}`,
+    voiceName: (upper: boolean): string => (upper ? "Upper voice" : "Lower voice"),
     lineHint: "Each chord's 7th falls a step to the next chord's 3rd; its 3rd holds and becomes the next 7th.",
   },
   pt: {
@@ -47,6 +49,7 @@ const messages = defineMessages({
     notes: "Notas",
     guideLines: "Linhas de notas-guia",
     stringName: (n: number) => `Corda ${n}`,
+    voiceName: (upper: boolean) => (upper ? "Voz superior" : "Voz inferior"),
     lineHint: "A 7ª de cada acorde desce um grau para a 3ª do próximo; a 3ª fica parada e vira a 7ª seguinte.",
   },
   es: {
@@ -61,6 +64,7 @@ const messages = defineMessages({
     notes: "Notas",
     guideLines: "Líneas de notas guía",
     stringName: (n: number) => `Cuerda ${n}`,
+    voiceName: (upper: boolean) => (upper ? "Voz superior" : "Voz inferior"),
     lineHint: "La 7.ª de cada acorde baja un grado a la 3.ª del siguiente; la 3.ª se queda y se convierte en la 7.ª siguiente.",
   },
 });
@@ -94,8 +98,13 @@ export function ShellVoicingExplorer() {
   // The Daily Practice note, when set, drives the root on every explorer.
   const root = practiceNote ?? localRoot;
   const [mode, setMode] = useState<Mode>("chord");
-  const [rootString, setRootString] = useState<ShellRootString>(0);
-  const [iiString, setIiString] = useState<ShellRootString>(1);
+  const [storedRootString, setRootString] = useState<ShellRootString>(0);
+  const [storedIiString, setIiString] = useState<ShellRootString>(1);
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const rootString = piano ? 0 : storedRootString;
+  const iiString = piano ? 1 : storedIiString;
   const [showNotes, setShowNotes] = useState(false);
   const locale = useLocale();
   const t = useMessages(messages);
@@ -126,6 +135,7 @@ export function ShellVoicingExplorer() {
           value={root}
           onChange={setRoot}
         />
+        {!piano && (
         <SegmentedControl
           label={mode === "chord" ? t.rootString : t.iiOnString}
           options={stringOptions}
@@ -133,6 +143,7 @@ export function ShellVoicingExplorer() {
           onChange={mode === "chord" ? setRootString : setIiString}
           size="sm"
         />
+        )}
         <ToggleSwitch labelOff={t.intervals} labelOn={t.notes} value={showNotes} onChange={setShowNotes} />
       </ControlBar>
 
@@ -184,6 +195,7 @@ function TwoFiveOne({
   showNotes: boolean;
 }) {
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
   const keySpeller = degreeSpeller(keyPc, { 0: "R", 2: "2", 7: "5" }, keyName(keyPc));
   const chords = shellTwoFiveOne(keyPc, iiString).map((c) => {
     const rootPc = (keyPc + c.degree) % 12;
@@ -220,7 +232,8 @@ function TwoFiveOne({
         <ul className="space-y-2">
           {lines.map((line) => (
             <li key={line.stringNumber} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <span className="w-20 shrink-0 text-muted-foreground">{t.stringName(line.stringNumber)}</span>
+              <span className="w-20 shrink-0 text-muted-foreground">{instrument === "piano" ? t.voiceName(line.stringNumber === 3) : t.stringName(line.stringNumber)}
+              </span>
               {line.steps.map((s, i) => (
                 <span key={i} className="flex items-baseline gap-2">
                   {i > 0 && <span aria-hidden className="text-muted-foreground">→</span>}

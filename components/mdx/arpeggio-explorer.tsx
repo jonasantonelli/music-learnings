@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import { KEY_OPTIONS, keyName, type DegreeSpeller } from "@/lib/music";
 import {
+  ARPEGGIO_FORMULAS,
   ARPEGGIO_SUFFIXES,
   ARPEGGIO_INTERVAL_LABELS,
   arpeggioSpeller,
@@ -14,6 +15,8 @@ import {
 } from "@/lib/arpeggios";
 import { degreeMarkerStyle, roleForDegree } from "@/lib/degree-roles";
 import { Fretboard } from "./fretboard";
+import { PianoKeyboard, octaveSpan } from "./piano-keyboard";
+import { useInstrument } from "@/lib/use-instrument";
 import {
   ControlBar,
   NoteGrid,
@@ -36,6 +39,7 @@ const messages = defineMessages({
     dim: "Dim",
     aug: "Aug",
     captionFull: (chord: string) => `${chord} arpeggio — full neck`,
+    captionKeys: (chord: string) => `${chord} arpeggio — two octaves`,
     captionShape: (shape: string) => `${shape} shape`,
   },
   pt: {
@@ -50,6 +54,7 @@ const messages = defineMessages({
     dim: "Dim",
     aug: "Aum",
     captionFull: (chord: string) => `Arpejo de ${chord} — braço inteiro`,
+    captionKeys: (chord: string) => `Arpejo de ${chord} — duas oitavas`,
     captionShape: (shape: string) => `Forma de ${shape}`,
   },
   es: {
@@ -64,6 +69,7 @@ const messages = defineMessages({
     dim: "Dism",
     aug: "Aum",
     captionFull: (chord: string) => `Arpegio de ${chord} — mástil completo`,
+    captionKeys: (chord: string) => `Arpegio de ${chord} — dos octavas`,
     captionShape: (shape: string) => `Forma de ${shape}`,
   },
 });
@@ -109,6 +115,8 @@ export function ArpeggioExplorer({ mode }: ArpeggioExplorerProps) {
   const [view, setView] = useState<ViewMode>("full");
   const [showNotes, setShowNotes] = useState(false);
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
 
   const setRoot = (n: number) => {
     setRootLocal(n);
@@ -145,6 +153,7 @@ export function ArpeggioExplorer({ mode }: ArpeggioExplorerProps) {
           onChange={(v) => setQuality(v as ArpeggioQuality)}
         />
 
+        {!piano && (
         <SegmentedControl
           label={t.view}
           options={[
@@ -154,6 +163,7 @@ export function ArpeggioExplorer({ mode }: ArpeggioExplorerProps) {
           value={view}
           onChange={setView}
         />
+        )}
 
         <ToggleSwitch
           labelOff={t.intervals}
@@ -163,7 +173,24 @@ export function ArpeggioExplorer({ mode }: ArpeggioExplorerProps) {
         />
       </ControlBar>
 
-      {view === "full" ? (
+      {piano ? (
+        <figure className="my-6">
+          <PianoKeyboard
+            markers={octaveSpan(root, ARPEGGIO_FORMULAS[quality]).map(({ midi, intervalPc }) => {
+              const degree = ARPEGGIO_INTERVAL_LABELS[intervalPc] ?? String(intervalPc);
+              return {
+                midi,
+                label: showNotes ? speller.spell(intervalPc) : degree,
+                ...degreeMarkerStyle(roleForDegree(degree)),
+              };
+            })}
+            label={t.captionKeys(`${rootName}${suffix}`)}
+          />
+          <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+            {t.captionKeys(`${rootName}${suffix}`)}
+          </figcaption>
+        </figure>
+      ) : view === "full" ? (
         <Fretboard
           frets={15}
           startFret={0}

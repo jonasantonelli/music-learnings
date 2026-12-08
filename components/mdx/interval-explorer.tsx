@@ -8,7 +8,10 @@ import { rootStringLabel } from "@/lib/tetrad-chords";
 import { degreeMarkerStyle } from "@/lib/degree-roles";
 import { defineMessages } from "@/lib/i18n";
 import { useLocale, useMessages } from "@/components/locale-provider";
+import { NoteText } from "@/components/note-text";
 import { Fretboard } from "./fretboard";
+import { PianoKeyboard, type PianoMarker } from "./piano-keyboard";
+import { useInstrument } from "@/lib/use-instrument";
 import { ControlBar, NoteGrid, SegmentedControl, ToggleSwitch } from "./control-group";
 
 const messages = defineMessages({
@@ -28,6 +31,9 @@ const messages = defineMessages({
     captionNaturals: "Natural notes, frets 1–12",
     captionNote: (n: string) => `Every ${n}, frets 1–12`,
     captionInterval: (iv: string, root: string, s: string) => `${iv} above ${root}, root on the ${s} string`,
+    captionNaturalsKeys: "Natural notes: the white keys",
+    captionNoteKeys: (n: string) => `Every ${n}, two octaves`,
+    captionIntervalKeys: (iv: string, root: string) => `${iv} above ${root}`,
     intervalNames: [
       "", "Minor 2nd", "Major 2nd", "Minor 3rd", "Major 3rd", "Perfect 4th", "Tritone",
       "Perfect 5th", "Minor 6th", "Major 6th", "Minor 7th", "Major 7th", "Octave",
@@ -49,6 +55,9 @@ const messages = defineMessages({
     captionNaturals: "Notas naturais, casas 1–12",
     captionNote: (n: string) => `Todos os ${n}, casas 1–12`,
     captionInterval: (iv: string, root: string, s: string) => `${iv} acima de ${root}, fundamental na ${s} corda`,
+    captionNaturalsKeys: "Notas naturais: as teclas brancas",
+    captionNoteKeys: (n: string) => `Todos os ${n}, duas oitavas`,
+    captionIntervalKeys: (iv: string, root: string) => `${iv} acima de ${root}`,
     intervalNames: [
       "", "2ª menor", "2ª maior", "3ª menor", "3ª maior", "4ª justa", "Trítono",
       "5ª justa", "6ª menor", "6ª maior", "7ª menor", "7ª maior", "Oitava",
@@ -70,6 +79,9 @@ const messages = defineMessages({
     captionNaturals: "Notas naturales, trastes 1–12",
     captionNote: (n: string) => `Todos los ${n}, trastes 1–12`,
     captionInterval: (iv: string, root: string, s: string) => `${iv} sobre ${root}, fundamental en la ${s} cuerda`,
+    captionNaturalsKeys: "Notas naturales: las teclas blancas",
+    captionNoteKeys: (n: string) => `Todos los ${n}, dos octavas`,
+    captionIntervalKeys: (iv: string, root: string) => `${iv} sobre ${root}`,
     intervalNames: [
       "", "2.ª menor", "2.ª mayor", "3.ª menor", "3.ª mayor", "4.ª justa", "Tritono",
       "5.ª justa", "6.ª menor", "6.ª mayor", "7.ª menor", "7.ª mayor", "Octava",
@@ -93,6 +105,10 @@ export function IntervalExplorer({ defaultMode = "notes" }: { defaultMode?: Mode
   const [showNotes, setShowNotes] = useState(false);
   const locale = useLocale();
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  let pianoMarkers: PianoMarker[] = [];
+  let pianoCaption = "";
 
   const setRoot = (n: number) => {
     setLocalRoot(n);
@@ -114,6 +130,14 @@ export function IntervalExplorer({ defaultMode = "notes" }: { defaultMode?: Mode
         ...degreeMarkerStyle(n.midi % 12 === 0 ? "root" : "tone"),
       }));
       caption = t.captionNaturals;
+      pianoCaption = t.captionNaturalsKeys;
+      pianoMarkers = [48, 60].flatMap((c) =>
+        NATURAL_PCS.map((pc) => ({
+          midi: c + pc,
+          label: noteName(pc),
+          ...degreeMarkerStyle(pc === 0 ? "root" : "tone"),
+        })),
+      );
     } else {
       const name = keyName(root);
       markers = notesOnNeck([root]).map((n) => ({
@@ -123,6 +147,12 @@ export function IntervalExplorer({ defaultMode = "notes" }: { defaultMode?: Mode
         ...degreeMarkerStyle("root"),
       }));
       caption = t.captionNote(name);
+      pianoCaption = t.captionNoteKeys(name);
+      pianoMarkers = [48, 60].map((c) => ({
+        midi: c + root,
+        label: name,
+        ...degreeMarkerStyle("root"),
+      }));
     }
   } else {
     const iv = INTERVALS.find((i) => i.semitones === semitones) ?? INTERVALS[3];
@@ -145,6 +175,15 @@ export function IntervalExplorer({ defaultMode = "notes" }: { defaultMode?: Mode
     ];
     startFret = shape.minFret - 1;
     frets = shape.maxFret - startFret;
+    pianoCaption = t.captionIntervalKeys(t.intervalNames[iv.semitones] ?? iv.label, speller.root);
+    pianoMarkers = [
+      { midi: 48 + root, label: showNotes ? speller.root : "R", ...degreeMarkerStyle("root") },
+      {
+        midi: 48 + root + iv.semitones,
+        label: showNotes ? speller.spell(iv.semitones % 12) : iv.label,
+        ...degreeMarkerStyle("color"),
+      },
+    ];
     caption = t.captionInterval(
       t.intervalNames[iv.semitones] ?? iv.label,
       speller.root,
@@ -191,25 +230,40 @@ export function IntervalExplorer({ defaultMode = "notes" }: { defaultMode?: Mode
               onChange={setSemitones}
               size="sm"
             />
-            <SegmentedControl
-              label={t.rootString}
-              options={ROOT_STRINGS.map((s) => ({ label: rootStringLabel(s, locale), value: s }))}
-              value={rootString}
-              onChange={setRootString}
-              size="sm"
-            />
+            {!piano && (
+              <SegmentedControl
+                label={t.rootString}
+                options={ROOT_STRINGS.map((s) => ({ label: rootStringLabel(s, locale), value: s }))}
+                value={rootString}
+                onChange={setRootString}
+                size="sm"
+              />
+            )}
             <ToggleSwitch labelOff={t.degrees} labelOn={t.noteNames} value={showNotes} onChange={setShowNotes} />
           </>
         )}
       </ControlBar>
 
-      <Fretboard
-        frets={frets}
-        startFret={startFret}
-        markers={markers}
-        caption={caption}
-        fill={mode === "intervals"}
-      />
+      {piano ? (
+        <figure className="my-6">
+          <PianoKeyboard
+            markers={pianoMarkers}
+            range={mode === "notes" ? { low: 48, high: 71 } : undefined}
+            label={pianoCaption}
+          />
+          <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+            <NoteText text={pianoCaption} />
+          </figcaption>
+        </figure>
+      ) : (
+        <Fretboard
+          frets={frets}
+          startFret={startFret}
+          markers={markers}
+          caption={caption}
+          fill={mode === "intervals"}
+        />
+      )}
     </div>
   );
 }

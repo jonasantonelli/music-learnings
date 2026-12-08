@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useEffect, useState } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import { KEY_OPTIONS, dominantFlat9Speller, keyName } from "@/lib/music";
@@ -97,7 +98,11 @@ export function DimChordPositions() {
   const t = useMessages(messages);
   const [practiceNote, setPracticeNote] = usePracticeNote();
   const [root, setRootLocal] = useState(0);
-  const [stringSet, setStringSet] = useState<StringSetKey>("1-2-3-4");
+  const [storedStringSet, setStringSet] = useState<StringSetKey>("1-2-3-4");
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const stringSet = piano ? "1-2-3-4" : storedStringSet;
 
   const setRoot = (n: number) => {
     setRootLocal(n);
@@ -124,6 +129,7 @@ export function DimChordPositions() {
           value={root}
           onChange={setRoot}
         />
+        {!piano && (
         <SegmentedControl
           label={t.strings}
           options={STRING_SET_OPTIONS}
@@ -131,6 +137,7 @@ export function DimChordPositions() {
           onChange={setStringSet}
           size="sm"
         />
+        )}
       </ControlBar>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 justify-items-center">

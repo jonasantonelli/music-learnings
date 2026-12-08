@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useState, useEffect, useMemo } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import {
@@ -61,7 +62,11 @@ export function Drop2Diatonic() {
   }, [practiceNote]);
   const [scale, setScale] = useState<HarmonizedScaleId>("major");
   const [inversion, setInversion] = useState(0);
-  const [stringSet, setStringSet] = useState(1);
+  const [storedStringSet, setStringSet] = useState(1);
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const stringSet = piano ? 1 : storedStringSet;
   const [showNotes, setShowNotes] = useState(false);
 
   const run = useMemo(
@@ -96,12 +101,14 @@ export function Drop2Diatonic() {
           onChange={setInversion}
         />
 
+        {!piano && (
         <StringSetControl
           label={s.strings}
           options={STRING_SETS.map((set, i) => ({ label: set.label, value: i }))}
           value={stringSet}
           onChange={setStringSet}
         />
+        )}
 
         <ToggleSwitch
           labelOff={s.intervals}

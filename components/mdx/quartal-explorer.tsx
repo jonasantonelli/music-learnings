@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useState } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import { KEY_OPTIONS, degreeSpeller, keyName } from "@/lib/music";
@@ -62,7 +63,11 @@ export function QuartalExplorer({ type: initialType = "so-what" }: { type?: Quar
   const [localRoot, setLocalRoot] = useState(2);
   const root = practiceNote ?? localRoot;
   const [type, setType] = useState<QuartalType>(initialType);
-  const [set, setSet] = useState<ThreeNoteSet>(2);
+  const [storedSet, setSet] = useState<ThreeNoteSet>(2);
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const set = piano ? 2 : storedSet;
   const [showNotes, setShowNotes] = useState(false);
   const t = useMessages(messages);
 
@@ -98,7 +103,7 @@ export function QuartalExplorer({ type: initialType = "so-what" }: { type?: Quar
           onChange={setType}
           size="sm"
         />
-        {type === "three" && (
+        {!piano && type === "three" && (
           <SegmentedControl
             label={t.strings}
             options={THREE_NOTE_SETS.map((s) => ({ label: SET_LABELS[s], value: s }))}

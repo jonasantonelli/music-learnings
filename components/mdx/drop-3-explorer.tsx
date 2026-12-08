@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useState } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import {
@@ -38,7 +39,11 @@ export function Drop3Explorer() {
   const [localRoot, setLocalRoot] = useState(0);
   const root = practiceNote ?? localRoot;
   const [quality, setQuality] = useState<ChordQuality>("maj7");
-  const [set, setSet] = useState(0);
+  const [storedSet, setSet] = useState(0);
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const set = piano ? 0 : storedSet;
   const [showNotes, setShowNotes] = useState(false);
 
   const setRoot = (n: number) => {
@@ -65,12 +70,14 @@ export function Drop3Explorer() {
           value={quality}
           onChange={setQuality}
         />
+        {!piano && (
         <StringSetControl
           label={s.strings}
           options={DROP3_STRING_SETS.map((ss, i) => ({ label: ss.label, value: i }))}
           value={set}
           onChange={setSet}
         />
+        )}
         <ToggleSwitch labelOff={s.intervals} labelOn={s.notes} value={showNotes} onChange={setShowNotes} />
       </ControlBar>
 
