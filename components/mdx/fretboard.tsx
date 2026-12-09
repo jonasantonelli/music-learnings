@@ -4,6 +4,8 @@ import * as React from "react";
 import { NoteText } from "@/components/note-text";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
+import { useInstrument } from "@/lib/use-instrument";
+import { PianoKeyboard, fretMarkersToPiano } from "./piano-keyboard";
 
 const messages = defineMessages({
   en: {
@@ -104,6 +106,7 @@ export function Fretboard({
   const t = useMessages(messages);
   const figureRef = React.useRef<HTMLElement>(null);
   const [fillWidth, setFillWidth] = React.useState<number | null>(null);
+  const [instrument] = useInstrument();
 
   React.useEffect(() => {
     const el = figureRef.current;
@@ -112,6 +115,24 @@ export function Fretboard({
     observer.observe(el);
     return () => observer.disconnect();
   }, [fill]);
+
+  if (instrument === "piano") {
+    // The keyboard shows the notes of the fretboard window at sounding pitch.
+    // Open strings count when the window starts at the nut.
+    const visible = markers.filter(
+      (m) => (m.fret > startFret && m.fret <= startFret + frets) || (startFret === 0 && m.fret === 0),
+    );
+    return (
+      <figure className="my-6">
+        <PianoKeyboard markers={fretMarkersToPiano(visible)} label={caption} />
+        {caption && (
+          <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+            {caption}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
 
   const breakpoint = orientationBreakpoint(frets);
   // Show the whole neck wherever a full-neck board of the same length would

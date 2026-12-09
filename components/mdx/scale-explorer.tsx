@@ -19,6 +19,8 @@ import {
 import { defineMessages } from "@/lib/i18n";
 import { useLocale, useMessages } from "@/components/locale-provider";
 import { Fretboard } from "./fretboard";
+import { PianoKeyboard, octaveSpan } from "./piano-keyboard";
+import { useInstrument } from "@/lib/use-instrument";
 import {
   ControlBar,
   NoteGrid,
@@ -41,6 +43,7 @@ const messages = defineMessages({
     captionFull: (scale: string) => `${scale} — full neck`,
     captionCaged: (scale: string, shape: string) => `${scale} — ${shape} shape (CAGED)`,
     captionPosition: (scale: string, n: number) => `${scale} — position ${n} (3NPS)`,
+    captionKeys: (scale: string) => `${scale} — two octaves`,
     legendRoot: "Root",
     legendGuide: "Guide tones (3rd, 7th)",
     legendColor: "Color tone",
@@ -62,6 +65,7 @@ const messages = defineMessages({
     captionFull: (scale: string) => `${scale} — braço inteiro`,
     captionCaged: (scale: string, shape: string) => `${scale} — forma de ${shape} (CAGED)`,
     captionPosition: (scale: string, n: number) => `${scale} — posição ${n} (3NPS)`,
+    captionKeys: (scale: string) => `${scale} — duas oitavas`,
     legendRoot: "Fundamental",
     legendGuide: "Notas-guia (3ª, 7ª)",
     legendColor: "Nota característica",
@@ -83,6 +87,7 @@ const messages = defineMessages({
     captionFull: (scale: string) => `${scale} — mástil completo`,
     captionCaged: (scale: string, shape: string) => `${scale} — forma de ${shape} (CAGED)`,
     captionPosition: (scale: string, n: number) => `${scale} — posición ${n} (3NPS)`,
+    captionKeys: (scale: string) => `${scale} — dos octavas`,
     legendRoot: "Fundamental",
     legendGuide: "Notas guía (3.ª, 7.ª)",
     legendColor: "Nota característica",
@@ -115,6 +120,8 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
   const showFingers = storedShowFingers === true;
   const locale = useLocale();
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
 
   const setRoot = (n: number) => {
     setRootLocal(n);
@@ -153,7 +160,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
     keyName(root),
   );
 
-  const labelFor = (marker: ScaleMarker): string => {
+  const labelFor = (marker: Pick<ScaleMarker, "intervalPc">): string => {
     if (showNotes) {
       return speller.spell(marker.intervalPc);
     }
@@ -204,12 +211,12 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
     frets = Math.max(...fretted) - startFret;
   }
 
-  const fretboardMarkers = scaleMarkers.map((m) => {
-    const isRoot = m.intervalPc === 0;
-    const isPassing = passingTones.has(m.intervalPc);
-    const isColor = colorTones.has(m.intervalPc);
+  const roleOf = (intervalPc: number) => {
+    const isRoot = intervalPc === 0;
+    const isPassing = passingTones.has(intervalPc);
+    const isColor = colorTones.has(intervalPc);
     // Thirds and sevenths are the guide tones that define the chord quality.
-    const isGuide = [3, 4, 10, 11].includes(m.intervalPc);
+    const isGuide = [3, 4, 10, 11].includes(intervalPc);
     // A tone can be both (the blues ♭5): its color highlight wins.
     const role = isRoot
       ? "root"
@@ -221,9 +228,6 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
           ? "guide"
           : "tone";
     return {
-      string: m.string,
-      fret: m.fret,
-      label: showFingers && m.finger ? String(m.finger) : labelFor(m),
       color: `var(--degree-${role}-bg)`,
       labelColor: `var(--degree-${role}-fg)`,
       stroke:
@@ -231,7 +235,21 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
           ? `var(--degree-${role}-border)`
           : undefined,
     };
-  });
+  };
+
+  const fretboardMarkers = scaleMarkers.map((m) => ({
+    string: m.string,
+    fret: m.fret,
+    label: showFingers && m.finger ? String(m.finger) : labelFor(m),
+    ...roleOf(m.intervalPc),
+  }));
+
+  // Piano: the scale over two octaves from the root, starting in octave 3.
+  const pianoMarkers = octaveSpan(root, definition.intervals).map(({ midi, intervalPc }) => ({
+    midi,
+    label: labelFor({ intervalPc }),
+    ...roleOf(intervalPc),
+  }));
 
   return (
     <div className="my-8">
@@ -243,6 +261,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
           onChange={setRoot}
         />
 
+        {!piano && (
         <SegmentedControl
           label={t.view}
           options={[
@@ -254,8 +273,9 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
           onChange={setView}
           size="sm"
         />
+        )}
 
-        {view === "caged" && (
+        {!piano && view === "caged" && (
           <SegmentedControl
             label={t.shape}
             options={shapes.map((s, i) => ({
@@ -268,7 +288,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
           />
         )}
 
-        {view === "position" && (
+        {!piano && view === "position" && (
           <SegmentedControl
             label={t.position}
             options={positions.map((p) => ({
@@ -281,7 +301,7 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
           />
         )}
 
-        {view === "position" && (
+        {!piano && view === "position" && (
           <ToggleSwitch
             labelOff={t.degrees}
             labelOn={t.fingers}
@@ -298,14 +318,23 @@ export function ScaleExplorer({ scale: scaleSlug }: ScaleExplorerProps) {
         />
       </ControlBar>
 
-      <Fretboard
-        frets={frets}
-        startFret={startFret}
-        markers={fretboardMarkers}
-        caption={caption}
-        fill
-        neckFrets={neckFrets}
-      />
+      {piano ? (
+        <figure className="my-6">
+          <PianoKeyboard markers={pianoMarkers} label={t.captionKeys(fullName)} />
+          <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+            {t.captionKeys(fullName)}
+          </figcaption>
+        </figure>
+      ) : (
+        <Fretboard
+          frets={frets}
+          startFret={startFret}
+          markers={fretboardMarkers}
+          caption={caption}
+          fill
+          neckFrets={neckFrets}
+        />
+      )}
       <DegreeLegend
         showPassing={[...passingTones].some((pc) => !colorTones.has(pc))}
         colorLabel={

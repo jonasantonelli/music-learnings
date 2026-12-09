@@ -38,7 +38,7 @@ const messages = defineMessages({
     licksDescription: "Search, hear and practice jazz phrases",
     tool: "Tool",
     chordId: "Chord Identifier",
-    chordIdDescription: "Set notes on the fretboard, get the chord name",
+    chordIdDescription: "Set notes on the fretboard or keyboard, get the chord name",
   },
   pt: {
     badge: "Base de conhecimento pessoal",
@@ -56,7 +56,7 @@ const messages = defineMessages({
     licksDescription: "Busque, ouça e pratique frases de jazz",
     tool: "Ferramenta",
     chordId: "Identificador de Acordes",
-    chordIdDescription: "Marque notas no braço e descubra o nome do acorde",
+    chordIdDescription: "Marque notas no braço ou no teclado e descubra o nome do acorde",
   },
   es: {
     badge: "Base de conocimiento personal",
@@ -74,7 +74,7 @@ const messages = defineMessages({
     licksDescription: "Busca, escucha y practica frases de jazz",
     tool: "Herramienta",
     chordId: "Identificador de Acordes",
-    chordIdDescription: "Marca notas en el mástil y obtén el nombre del acorde",
+    chordIdDescription: "Marca notas en el mástil o en el teclado y obtén el nombre del acorde",
   },
 });
 

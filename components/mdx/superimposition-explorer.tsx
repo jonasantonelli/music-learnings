@@ -24,6 +24,8 @@ import {
 } from "@/lib/superimposition";
 import { NoteText } from "@/components/note-text";
 import { Fretboard } from "./fretboard";
+import { PianoKeyboard, octaveSpan } from "./piano-keyboard";
+import { useInstrument } from "@/lib/use-instrument";
 import { ChipGroup, ControlBar, NoteGrid, SegmentedControl } from "./control-group";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
@@ -44,6 +46,7 @@ const messages = defineMessages<{
   over: string;
   legend: (chord: string) => string;
   captionFull: (arp: string, chord: string) => string;
+  captionKeys: (arp: string, chord: string) => string;
   captionShape: (arp: string, shape: string) => string;
   sounds: Record<SoundKey, string>;
 }>({
@@ -62,6 +65,7 @@ const messages = defineMessages<{
     legend: (chord) =>
       `The highlighted dot is the root of ${chord}, plain dots are its other chord tones, peach dots are the tensions the arpeggio adds.`,
     captionFull: (arp, chord) => `${arp} arpeggio over ${chord} — full neck`,
+    captionKeys: (arp, chord) => `${arp} arpeggio over ${chord} (root in the bass)`,
     captionShape: (arp, shape) => `${arp} — ${shape} shape`,
     sounds: {
       "maj7:iii-m7": "Ionian — drops the root, adds the 9",
@@ -98,6 +102,7 @@ const messages = defineMessages<{
     legend: (chord) =>
       `O ponto em destaque é a fundamental de ${chord}, pontos lisos são as outras notas do acorde, pontos pêssego são as tensões que o arpejo acrescenta.`,
     captionFull: (arp, chord) => `Arpejo de ${arp} sobre ${chord} — braço inteiro`,
+    captionKeys: (arp, chord) => `Arpejo de ${arp} sobre ${chord} (fundamental no baixo)`,
     captionShape: (arp, shape) => `${arp} — forma de ${shape}`,
     sounds: {
       "maj7:iii-m7": "Jônio — tira a fundamental, acrescenta a 9",
@@ -134,6 +139,7 @@ const messages = defineMessages<{
     legend: (chord) =>
       `El punto destacado es la fundamental de ${chord}, los puntos lisos son sus otras notas, los puntos durazno son las tensiones que añade el arpegio.`,
     captionFull: (arp, chord) => `Arpegio de ${arp} sobre ${chord} — mástil completo`,
+    captionKeys: (arp, chord) => `Arpegio de ${arp} sobre ${chord} (fundamental en el bajo)`,
     captionShape: (arp, shape) => `${arp} — forma de ${shape}`,
     sounds: {
       "maj7:iii-m7": "Jónico — quita la fundamental, añade la 9",
@@ -248,6 +254,8 @@ export function SuperimpositionExplorer({
   const [optionId, setOptionId] = useState(optionsFor(initialBase)[0].id);
   const [labelMode, setLabelMode] = useState<LabelMode>("chord");
   const [view, setView] = useState<ViewMode>("full");
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
 
   const setBase = (b: BaseQuality) => {
     setBaseLocal(b);
@@ -310,15 +318,17 @@ export function SuperimpositionExplorer({
           onChange={setLabelMode}
         />
 
-        <SegmentedControl
-          label={t.view}
-          options={[
-            { label: t.fullNeck, value: "full" as ViewMode },
-            { label: "CAGED", value: "caged" as ViewMode },
-          ]}
-          value={view}
-          onChange={setView}
-        />
+        {!piano && (
+          <SegmentedControl
+            label={t.view}
+            options={[
+              { label: t.fullNeck, value: "full" as ViewMode },
+              { label: "CAGED", value: "caged" as ViewMode },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+        )}
       </ControlBar>
 
       <div className="mb-6 rounded-card border border-border bg-card p-4">
@@ -357,7 +367,42 @@ export function SuperimpositionExplorer({
         </p>
       </div>
 
-      {view === "full" ? (
+      {piano ? (
+        <figure className="my-6">
+          <PianoKeyboard
+            markers={[
+              // The base chord's root in the left hand, the arpeggio above it.
+              {
+                midi: 36 + root,
+                label:
+                  labelMode === "notes"
+                    ? speller.root
+                    : labelMode === "chord"
+                      ? baseDegree(base, s, 0)
+                      : undefined,
+                ...TONE_STYLE.root,
+              },
+              ...octaveSpan(arpRoot, ARPEGGIO_FORMULAS[s.quality]).map(({ midi, intervalPc }) => {
+                const interval = (s.interval + intervalPc) % 12;
+                return {
+                  midi,
+                  label:
+                    labelMode === "chord"
+                      ? baseDegree(base, s, interval)
+                      : labelMode === "arpeggio"
+                        ? ARPEGGIO_INTERVAL_LABELS[intervalPc]
+                        : speller.spell(interval),
+                  ...TONE_STYLE[toneOf(base, interval)],
+                };
+              }),
+            ]}
+            label={t.captionKeys(arpName, baseName)}
+          />
+          <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+            <NoteText text={t.captionKeys(arpName, baseName)} />
+          </figcaption>
+        </figure>
+      ) : view === "full" ? (
         <Fretboard
           frets={FRET_COUNT}
           startFret={0}

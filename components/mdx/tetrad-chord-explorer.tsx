@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useState, useEffect } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import { KEY_OPTIONS, keyName, type DegreeSpeller } from "@/lib/music";
@@ -80,7 +81,11 @@ function buildRoles(voicing: TetradVoicing): (DegreeRole | null)[] {
 export function TetradChordExplorer() {
   const [practiceNote, setPracticeNote] = usePracticeNote();
   const [root, setRootLocal] = useState(0);
-  const [rootString, setRootString] = useState(0);
+  const [storedRootString, setRootString] = useState(0);
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const rootString = piano ? 0 : storedRootString;
   const [showNotes, setShowNotes] = useState(false);
   const locale = useLocale();
   const t = useMessages(messages);
@@ -104,6 +109,7 @@ export function TetradChordExplorer() {
           onChange={setRoot}
         />
 
+        {!piano && (
         <SegmentedControl
           label={t.rootString}
           options={ROOT_STRING_OPTIONS.map((s) => ({
@@ -114,6 +120,7 @@ export function TetradChordExplorer() {
           onChange={setRootString}
           size="sm"
         />
+        )}
 
         <ToggleSwitch
           labelOff={t.intervals}

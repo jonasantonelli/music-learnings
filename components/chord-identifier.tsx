@@ -7,6 +7,7 @@ import { noteName, STRING_MIDI, type Spelling } from "@/lib/music";
 import {
   chordName,
   identifyChord,
+  identifyMidi,
   intervalLabelsForMatch,
   matchExplanation,
   type ChordMatch,
@@ -19,6 +20,8 @@ import {
   type DegreeRole,
 } from "@/lib/degree-roles";
 import { ChordDiagram } from "./mdx/chord-diagram";
+import { PianoKeyboard, type PianoMarker } from "./mdx/piano-keyboard";
+import { useInstrument } from "@/lib/use-instrument";
 import { defineMessages } from "@/lib/i18n";
 import { useLocale, useMessages } from "@/components/locale-provider";
 
@@ -40,6 +43,8 @@ const messages = defineMessages({
       `${string} string, fret ${fret} — ${note}`,
     emptyHint:
       "Click the fretboard to place notes. Use ○ for open strings and × to mute.",
+    emptyHintPiano: "Click keys to add notes; click again to release them.",
+    keyboard: "Piano keyboard: click keys to add or remove notes",
     noChord: "No chord identified",
     addThree: "Add at least three different notes.",
     needThree: (notes: string) =>
@@ -68,6 +73,8 @@ const messages = defineMessages({
       `Corda ${string}, casa ${fret} — ${note}`,
     emptyHint:
       "Clique no braço para colocar notas. Use ○ para cordas soltas e × para abafar.",
+    emptyHintPiano: "Clique nas teclas para adicionar notas; clique de novo para soltá-las.",
+    keyboard: "Teclado do piano: clique nas teclas para adicionar ou remover notas",
     noChord: "Nenhum acorde identificado",
     addThree: "Adicione pelo menos três notas diferentes.",
     needThree: (notes: string) =>
@@ -96,6 +103,8 @@ const messages = defineMessages({
       `Cuerda ${string}, traste ${fret} — ${note}`,
     emptyHint:
       "Haz clic en el mástil para colocar notas. Usa ○ para cuerdas al aire y × para apagarlas.",
+    emptyHintPiano: "Haz clic en las teclas para agregar notas; vuelve a hacer clic para soltarlas.",
+    keyboard: "Teclado del piano: haz clic en las teclas para agregar o quitar notas",
     noChord: "Ningún acorde identificado",
     addThree: "Agrega al menos tres notas diferentes.",
     needThree: (notes: string) =>
@@ -250,16 +259,26 @@ export function ChordIdentifier() {
     });
   }, []);
 
-  const result = useMemo(() => identifyChord(frets as FretInput), [frets]);
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const [keys, setKeys] = useState<number[]>([]);
+  const onKeyClick = useCallback((midi: number) => {
+    setKeys((prev) => (prev.includes(midi) ? prev.filter((k) => k !== midi) : [...prev, midi]));
+  }, []);
+
+  const result = useMemo(
+    () => (piano ? identifyMidi(keys) : identifyChord(frets as FretInput)),
+    [piano, keys, frets],
+  );
   const roles = useMemo(
     () =>
-      result.matches[0]
+      !piano && result.matches[0]
         ? rolesForMatch(frets, result.matches[0], result.pitchClasses)
         : undefined,
-    [frets, result],
+    [piano, frets, result],
   );
 
-  const onClear = () => setFrets(freshFrets());
+  const onClear = () => (piano ? setKeys([]) : setFrets(freshFrets()));
 
   return (
     <div className="w-full">
@@ -269,17 +288,21 @@ export function ChordIdentifier() {
         onClear={onClear}
       />
 
-      <FretboardInput
-        frets={frets}
-        roles={roles}
-        spelling={accidental}
-        onCellClick={onCellClick}
-        onStringToggle={onStringToggle}
-      />
+      {piano ? (
+        <PianoInput keys={keys} result={result} spelling={accidental} onKeyClick={onKeyClick} />
+      ) : (
+        <FretboardInput
+          frets={frets}
+          roles={roles}
+          spelling={accidental}
+          onCellClick={onCellClick}
+          onStringToggle={onStringToggle}
+        />
+      )}
 
       <ResultPanel
         result={result}
-        frets={frets}
+        frets={piano ? null : frets}
         roles={roles}
         spelling={accidental}
       />
@@ -337,6 +360,51 @@ function Toolbar({
         {t.clear}
       </button>
     </div>
+  );
+}
+
+// C2–C6: four octaves cover the guitar's range and both hands' chord spans.
+const PIANO_INPUT_RANGE = { low: 36, high: 84 };
+
+/** Clickable keyboard; held keys show their note, coloured by degree once a chord is found. */
+function PianoInput({
+  keys,
+  result,
+  spelling,
+  onKeyClick,
+}: {
+  keys: number[];
+  result: ReturnType<typeof identifyMidi>;
+  spelling: Spelling;
+  onKeyClick: (midi: number) => void;
+}) {
+  const t = useMessages(messages);
+  const match = result.matches[0];
+  const intervals = match
+    ? [...new Set(result.pitchClasses.map((pc) => (pc - match.rootPc + 12) % 12))].sort(
+        (a, b) => a - b,
+      )
+    : [];
+  const markers: PianoMarker[] = keys.map((midi) => {
+    const i = match ? intervals.indexOf((midi - match.rootPc + 120) % 12) : -1;
+    const role = match ? roleForDegree(match.degreeLabels[i] ?? "") : null;
+    const style = role ? degreeMarkerStyle(role) : null;
+    return {
+      midi,
+      label: noteName(midi % 12, spelling),
+      color: style?.color ?? "var(--muted-foreground)",
+      labelColor: style?.labelColor ?? "var(--background)",
+      stroke: style?.stroke,
+    };
+  });
+  return (
+    <PianoKeyboard
+      markers={markers}
+      range={PIANO_INPUT_RANGE}
+      label={t.keyboard}
+      spelling={spelling}
+      onKeyClick={onKeyClick}
+    />
   );
 }
 
@@ -668,7 +736,8 @@ function ResultPanel({
   spelling,
 }: {
   result: ReturnType<typeof identifyChord>;
-  frets: Fret[];
+  /** Null when the notes came from the piano: the input already shows them. */
+  frets: Fret[] | null;
   roles?: (DegreeRole | null)[];
   spelling: Spelling;
 }) {
@@ -677,7 +746,7 @@ function ResultPanel({
   if (result.midi.length === 0) {
     return (
       <div className="mt-8 rounded-card border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        {t.emptyHint}
+        {frets ? t.emptyHint : t.emptyHintPiano}
       </div>
     );
   }
@@ -708,9 +777,9 @@ function ResultPanel({
   const intervalLabels = intervalLabelsForMatch(primary).join(" ");
 
   // Build a clean ChordDiagram input (replace null → "x" — though we use no nulls)
-  const diagramFrets: Array<number | "x"> = frets.map((f) =>
-    f === "x" ? "x" : f,
-  );
+  const diagramFrets: Array<number | "x"> | null = frets
+    ? frets.map((f) => (f === "x" ? "x" : f))
+    : null;
 
   return (
     <div className="mt-8 grid gap-6 sm:grid-cols-[1fr_auto] items-start">
@@ -760,9 +829,11 @@ function ResultPanel({
         )}
       </div>
 
-      <div className="justify-self-start sm:justify-self-end">
-        <ChordDiagram name={primaryName} frets={diagramFrets} roles={roles} />
-      </div>
+      {diagramFrets && (
+        <div className="justify-self-start sm:justify-self-end">
+          <ChordDiagram name={primaryName} frets={diagramFrets} roles={roles} />
+        </div>
+      )}
     </div>
   );
 }

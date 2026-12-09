@@ -19,6 +19,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Fretboard } from "@/components/mdx/fretboard";
+import { PianoKeyboard, type PianoMarker } from "@/components/mdx/piano-keyboard";
+import { useInstrument } from "@/lib/use-instrument";
 import { NoteText } from "@/components/note-text";
 import { LickStaff, type TabNote } from "@/components/licks/lick-staff";
 import { Select } from "@/components/select";
@@ -85,7 +87,9 @@ const messages = defineMessages({
     comping: "Chords",
     view: "View",
     fretboard: "Fretboard",
+    keyboard: "Keyboard",
     score: "Notation + TAB",
+    scoreOnly: "Notation",
     both: "Both",
     labels: "Labels",
     degree: "Degree",
@@ -132,7 +136,9 @@ const messages = defineMessages({
     comping: "Acordes",
     view: "Visualização",
     fretboard: "Braço",
+    keyboard: "Teclado",
     score: "Partitura + TAB",
+    scoreOnly: "Partitura",
     both: "Ambos",
     labels: "Rótulos",
     degree: "Grau",
@@ -179,7 +185,9 @@ const messages = defineMessages({
     comping: "Acordes",
     view: "Vista",
     fretboard: "Mástil",
+    keyboard: "Teclado",
     score: "Partitura + TAB",
+    scoreOnly: "Partitura",
     both: "Ambos",
     labels: "Etiquetas",
     degree: "Grado",
@@ -291,6 +299,8 @@ function toSequence(a: Arrangement): PlaySequence {
  */
 export function LickPractice({ lick, embedded = false }: { lick: LickDefinition; embedded?: boolean }) {
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
   const playerId = React.useId();
   // Shortcut hints only where the shortcuts work (not in embedded players).
   const keyHint = (key: string) => (embedded ? "" : ` (${key})`);
@@ -616,6 +626,21 @@ export function LickPractice({ lick, embedded = false }: { lick: LickDefinition;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spots, active, activeSpot, current, p.labels, soundingOrder]);
 
+  // The keyboard follows the staff (written pitch); the guitar sounds an
+  // octave lower, which only the fretboard needs to show.
+  const pianoMarkers: PianoMarker[] = [];
+  current.lick.notes.forEach((n, i) => {
+    if (!n.pitch) return;
+    const isActive = active === i;
+    pianoMarkers.push({
+      midi: midiOf(n.pitch),
+      label: labelFor(i),
+      ...degreeMarkerStyle(current.degrees[i]?.role ?? "passing"),
+      ring: isActive ? "var(--lick-active)" : undefined,
+      opacity: active === null || isActive ? 1 : 0.35,
+    });
+  });
+
   const keyLabel = (k: LickKey) => displayChord(keyName(k));
   const showFretboard = p.view !== "score";
   const showStaff = p.view !== "fretboard";
@@ -730,6 +755,7 @@ export function LickPractice({ lick, embedded = false }: { lick: LickDefinition;
           />
         </Field>
 
+        {!piano && (
         <Field label={t.position}>
           <Select
             label={t.position}
@@ -746,6 +772,7 @@ export function LickPractice({ lick, embedded = false }: { lick: LickDefinition;
             ]}
           />
         </Field>
+        )}
 
         <div className={cn("flex items-center gap-1.5 sm:ml-auto", embedded && "hidden")}>
           <StatusToggle
@@ -786,8 +813,8 @@ export function LickPractice({ lick, embedded = false }: { lick: LickDefinition;
           value={p.view}
           onChange={(view) => update({ view })}
           options={[
-            ["score", t.score],
-            ["fretboard", t.fretboard],
+            ["score", piano ? t.scoreOnly : t.score],
+            ["fretboard", piano ? t.keyboard : t.fretboard],
             ["both", t.both],
           ]}
         />
@@ -819,11 +846,20 @@ export function LickPractice({ lick, embedded = false }: { lick: LickDefinition;
 
       {showStaff && (
         <div className="lick-paper mt-5 rounded-card px-3 py-4 sm:px-6 sm:py-6">
-          <LickStaff abc={abcFor} tab={tab} active={active} onSelect={select} />
+          <LickStaff abc={abcFor} tab={piano ? null : tab} active={active} onSelect={select} />
         </div>
       )}
 
-      {showFretboard && (
+      {showFretboard && piano && (
+        <figure className="my-6">
+          <PianoKeyboard markers={pianoMarkers} label={keyLabel(current.key)} />
+          <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+            <NoteText text={keyLabel(current.key)} />
+          </figcaption>
+        </figure>
+      )}
+
+      {showFretboard && !piano && (
         <Fretboard
           markers={markers}
           startFret={0}

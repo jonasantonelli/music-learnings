@@ -8,16 +8,19 @@ import type { FretSpot } from "@/lib/licks/fingering";
 const messages = defineMessages({
   en: {
     staff: "Lick in standard notation and tablature",
+    staffOnly: "Lick in standard notation",
     loading: "Loading notation…",
     failed: "Couldn't draw the notation.",
   },
   pt: {
     staff: "Lick em partitura e tablatura",
+    staffOnly: "Lick em partitura",
     loading: "Carregando partitura…",
     failed: "Não foi possível desenhar a partitura.",
   },
   es: {
     staff: "Lick en partitura y tablatura",
+    staffOnly: "Lick en partitura",
     loading: "Cargando partitura…",
     failed: "No se pudo dibujar la partitura.",
   },
@@ -29,8 +32,8 @@ export type TabNote = (FretSpot & { tied: boolean }) | null;
 type Props = {
   /** ABC for the lick, with a line break every `barsPerLine` bars. */
   abc: (barsPerLine: number) => string;
-  /** One entry per lick note (rests are null). */
-  tab: TabNote[];
+  /** One entry per lick note (rests are null); null drops the tablature. */
+  tab: TabNote[] | null;
   /** Note index to highlight (rests included, matching the lick's notes). */
   active: number | null;
   onSelect?: (index: number) => void;
@@ -82,12 +85,12 @@ export function LickStaff({ abc, tab, active, onSelect }: Props) {
         paddingright: 0,
         paddingtop: 8,
         paddingbottom: 8,
-        ariaLabel: t.staff,
-        tablature: [{ instrument: "guitar", label: "" }],
+        ariaLabel: tab ? t.staff : t.staffOnly,
+        ...(tab ? { tablature: [{ instrument: "guitar" as const, label: "" }] } : {}),
         // abcjs's own click selection paints notes red; ours highlights instead.
         selectTypes: false,
       });
-      notesRef.current = applyFingering(el, tab);
+      notesRef.current = applyFingering(el, tab ?? []);
       setReady(true);
     }).catch((error) => {
       console.error(error);
@@ -96,7 +99,7 @@ export function LickStaff({ abc, tab, active, onSelect }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [abc, tab, width, t.staff]);
+  }, [abc, tab, width, t.staff, t.staffOnly]);
 
   React.useEffect(() => {
     notesRef.current.forEach((els, i) =>

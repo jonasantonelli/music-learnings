@@ -1,5 +1,6 @@
 "use client";
 
+import { useInstrument } from "@/lib/use-instrument";
 import { useState, useMemo, useEffect } from "react";
 import { usePracticeNote } from "@/lib/use-practice-note";
 import {
@@ -81,7 +82,11 @@ export function Drop2Progression({ progression: initial = "major-251" }: Progres
   useEffect(() => {
     if (practiceNote !== null) setKeyLocal(practiceNote);
   }, [practiceNote]);
-  const [stringSet, setStringSet] = useState(1);
+  const [storedStringSet, setStringSet] = useState(1);
+  // String choices are guitar-only; the piano keeps the default register.
+  const [instrument] = useInstrument();
+  const piano = instrument === "piano";
+  const stringSet = piano ? 1 : storedStringSet;
   const [progId, setProgId] = useState<ProgressionId>(initial);
   const [tonic, setTonic] = useState<TonicMinor>("m7");
   const [extended, setExtended] = useState(false);
@@ -176,12 +181,14 @@ export function Drop2Progression({ progression: initial = "major-251" }: Progres
           onChange={(v) => setExtended(v === "extended")}
         />
 
+        {!piano && (
         <StringSetControl
           label={s.strings}
           options={STRING_SETS.map((set, i) => ({ label: set.label, value: i }))}
           value={stringSet}
           onChange={setStringSet}
         />
+        )}
 
         <ToggleSwitch
           labelOff={s.intervals}

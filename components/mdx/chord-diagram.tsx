@@ -5,6 +5,9 @@ import { NoteText } from "@/components/note-text";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
 import { degreeMarkerStyle, type DegreeRole } from "@/lib/degree-roles";
+import { STRING_MIDI, noteName } from "@/lib/music";
+import { useInstrument } from "@/lib/use-instrument";
+import { PianoVoicing } from "./piano-keyboard";
 
 const messages = defineMessages({
   en: {
@@ -58,7 +61,22 @@ export function ChordDiagram({
   numFrets = 5,
 }: ChordDiagramProps) {
   const t = useMessages(messages);
+  const [instrument] = useInstrument();
   const parsed = parseFrets(frets);
+  if (instrument === "piano") {
+    // Fingerings are guitar-only; the keys carry the note names instead.
+    return (
+      <PianoVoicing
+        name={name && <NoteText text={name} />}
+        frets={parsed}
+        labels={parsed.map((f, i) =>
+          typeof f === "number" ? noteName((STRING_MIDI[i] + f) % 12) : null,
+        )}
+        colors={roles?.map((r) => (r ? degreeMarkerStyle(r) : null))}
+        ariaLabel={name ? t.namedDiagram(name) : t.diagram}
+      />
+    );
+  }
   const strings = parsed.length; // 6 for guitar
   const cellW = 22;
   const cellH = 26;

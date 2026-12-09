@@ -5,6 +5,7 @@ import { usePracticeNote } from "@/lib/use-practice-note";
 import { KEY_OPTIONS, dominantFlat9Speller, keyName } from "@/lib/music";
 import { degreeMarkerStyle, roleForDegree } from "@/lib/degree-roles";
 import { Fretboard } from "./fretboard";
+import { useInstrument } from "@/lib/use-instrument";
 import { ControlBar, NoteGrid } from "./control-group";
 import { defineMessages } from "@/lib/i18n";
 import { useMessages } from "@/components/locale-provider";
@@ -14,16 +15,19 @@ const messages = defineMessages({
     v7Root: "V7 Root",
     caption: (dominant: string, dim: string) =>
       `${dominant} — ${dim} arpeggio on strings 2–3–4`,
+    captionKeys: (dominant: string, dim: string) => `${dominant} — ${dim} arpeggio`,
   },
   pt: {
     v7Root: "Fundamental do V7",
     caption: (dominant: string, dim: string) =>
       `${dominant} — arpejo de ${dim} nas cordas 2–3–4`,
+    captionKeys: (dominant: string, dim: string) => `${dominant} — arpejo de ${dim}`,
   },
   es: {
     v7Root: "Fundamental del V7",
     caption: (dominant: string, dim: string) =>
       `${dominant} — arpegio de ${dim} en las cuerdas 2–3–4`,
+    captionKeys: (dominant: string, dim: string) => `${dominant} — arpegio de ${dim}`,
   },
 });
 
@@ -94,7 +98,11 @@ export function DimOverDominants() {
   const speller = dominantFlat9Speller(root, keyName(root));
   const rootName = speller.root;
   const dimRootName = speller.spell(1);
-  const caption = t.caption(`${rootName}7♭9`, `${dimRootName}°7`);
+  const [instrument] = useInstrument();
+  const caption = (instrument === "piano" ? t.captionKeys : t.caption)(
+    `${rootName}7♭9`,
+    `${dimRootName}°7`,
+  );
 
   return (
     <div className="my-8">
