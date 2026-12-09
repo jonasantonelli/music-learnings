@@ -6,6 +6,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { InstrumentSwitcher } from "@/components/instrument-switcher";
 import { NavLinks } from "@/components/nav-links";
 import { SiteSearch } from "@/components/site-search";
+import { DailyNoteBadge } from "@/components/daily-note";
 import { getSearchIndex } from "@/lib/search-index";
 import { defineMessages, localizeHref, type Locale } from "@/lib/i18n";
 
@@ -49,6 +50,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
 
         <div className="flex items-center gap-2 justify-self-end">
           <SiteSearch items={searchItems} />
+          <DailyNoteBadge />
           <ModeSelector />
           <InstrumentSwitcher />
           <LanguageSwitcher />

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { StudyPath } from "@/components/study-path";
+import { DailyNoteCard } from "@/components/daily-note";
 import { getStudyPath } from "@/lib/study-path";
 import { defineMessages, hasLocale } from "@/lib/i18n";
 
@@ -101,6 +102,8 @@ export default async function PathPage({ params }: PageProps<"/[lang]/path">) {
         <h1 className="mt-5 font-display text-4xl sm:text-5xl">{t.title}</h1>
         <p className="mt-4 text-base text-muted-foreground sm:text-lg">{t.intro}</p>
         <p className="mt-2 text-sm text-muted-foreground">{t.local}</p>
+
+        <DailyNoteCard />
 
         <StudyPath path={getStudyPath(lang)} />
 
